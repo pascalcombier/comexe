@@ -108,7 +108,7 @@ local function Render (Environment)
       Ins = { DistZipFilename, HostLua55ceFilename },
       -- We use "cd XX && checksum" so that the filenames do NOT contains the
       -- directory part (like /xx/dir/path/FILE) in the output, only FILE
-      Run = { format("cd %s && $P{../../%s} -x --checksum -o %s.sha256 %s", DistDirectory, HostLua55ceFilename, DistZipName, DistZipName) },
+      Run = { format("cd $P{%s} && $P{../../%s} -x --checksum -o %s.sha256 %s", DistDirectory, HostLua55ceFilename, DistZipName, DistZipName) },
       Out = ChecksumFilename,
     }
     -- Add rules and artifacts
