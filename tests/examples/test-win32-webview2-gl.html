@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGL Demo</title>
+    <style>
+      body {
+        margin:0;
+        height:100vh;
+        display:grid;
+        grid-template-rows:1fr auto;
+        font-family:"Segoe UI", sans-serif;
+        font-size:large;
+        background:rgb(90%, 90%, 90%);
+      }
+      canvas {
+        display:block;
+        width:100%;
+        height:100%;
+      }
+      #Footer {
+        text-align:center;
+        padding:24px;
+      }
+    </style>
+    <script>
+      // JavaScript to Lua
+      function PostEvent (Name) {
+        window.chrome.webview.postMessage(JSON.stringify(Name))
+      }
+      // Tell Lua when the document is ready
+      window.addEventListener('DOMContentLoaded', function () {
+        PostEvent('ready')
+      })
+      // Keyboards actions
+      window.addEventListener('keydown', function (Event) {
+        if ((Event.key === 'f') || (Event.key === 'F')) {
+          PostEvent('toggle')
+        } else if (Event.key === 'Escape') {
+          PostEvent('exit')
+        }
+      })
+      // Close the window after 10 seconds
+      setTimeout(function () {
+        PostEvent('exit')
+      }, 10000)
+    </script>
+  </head>
+  <body>
+    <canvas id="Canvas"></canvas>
+    <div id="Footer">Press F to toggle fullscreen</div>
+  </body>
+</html>
