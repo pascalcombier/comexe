@@ -97,7 +97,7 @@ The default, with no suffix, is the console build. `-dbg` is the debug build, `-
 
 Windows GUI from Lua:
 
-![A WebView2 window built with ComEXE](./doc/test-webview2-screenshot.png)
+![A WebView2 window built with ComEXE](./doc/test-webview2-animation.gif)
 
 # ℹ️ Status
 
