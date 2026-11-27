@@ -418,6 +418,7 @@ local FILE_LIST = {
     "doc/page-webview2.md",
     "doc/page-win32-com-excel.md",
     "doc/readme-make-hello.gif",
+    "doc/test-webview2-animation.gif",
     "doc/test-webview2-error.png",
     "doc/test-webview2-screenshot.png",
     "doc/test-win32-gui.png",
