@@ -43,9 +43,9 @@ TEST_UpdatePackagePath("lib")
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime = require("com.runtime")
-local Timer   = require("trivial-timer")
-local uv      = require("luv")
+local Runtime   = require("com.runtime")
+local Stopwatch = require("com.stopwatch")
+local uv        = require("luv")
 
 local format           = string.format
 local append           = Runtime.append
@@ -151,7 +151,7 @@ end
 local function FindAndExecuteTestFiles ()
   -- local data
   local TestResults = {}
-  local TestTimer   = Timer.NewTimer()
+  local TestTimer   = Stopwatch.new()
   -- Find callback
   local function FindAndExecute (FullPath, Filetype)
     if (Filetype == "file") then
@@ -170,11 +170,11 @@ local function FindAndExecuteTestFiles ()
           print("SKIPPED", FullPath)
         else
           print("PROCESS", FullPath)
-          TestTimer:Start()
+          TestTimer:start()
           local Success, Command = ProcessTest(FullPath)
-          TestTimer:Stop()
-          local ElapsedTime = TestTimer:GetElapsedSeconds()
-          TestTimer:Reset()
+          TestTimer:stop()
+          local ElapsedTime = TestTimer:elapsed()
+          TestTimer:reset()
           -- Result
           local NewTestResult = {
             Passed      = Success,

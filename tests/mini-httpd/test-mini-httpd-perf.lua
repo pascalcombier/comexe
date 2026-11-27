@@ -2,15 +2,14 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Runtime      = require("com.runtime")
-local MiniHttpd    = require("com.mini-httpd")
-local HelloHttpd   = require("hello-httpd")
-local Thread       = require("com.thread")
-local Event        = require("com.event")
-local TrivialTimer = require("trivial-timer")
+local Runtime    = require("com.runtime")
+local MiniHttpd  = require("com.mini-httpd")
+local HelloHttpd = require("hello-httpd")
+local Thread     = require("com.thread")
+local Event      = require("com.event")
+local Stopwatch  = require("com.stopwatch")
 
-local format   = string.format
-local NewTimer = TrivialTimer.NewTimer
+local format = string.format
 
 --------------------------------------------------------------------------------
 -- RESOURCES                                                                  --
@@ -58,7 +57,7 @@ assert(CertKeyFile, "Missing file")
 -- PERFORMANCE TEST STATE                                                     --
 --------------------------------------------------------------------------------
 
-local Timer = NewTimer()
+local Timer = Stopwatch.new()
 
 local GLOBAL_MainHttpServer
 local GLOBAL_App
@@ -96,7 +95,7 @@ function WORKER_COMPLETED (WorkerId, SuccessCount, FailureCount)
   GLOBAL_ResultsReceived = (GLOBAL_ResultsReceived + 1)
   -- Report results
   if (GLOBAL_ResultsReceived == ThreadCount) then
-    local ElapsedTimeSeconds   = (Timer:GetElapsedSeconds() - PerformanceConfig.InitDelaySeconds)
+    local ElapsedTimeSeconds   = (Timer:elapsed() - PerformanceConfig.InitDelaySeconds)
     local TotalRequests        = (GLOBAL_SuccessCount + GLOBAL_ErrorCount)
     local RequestsPerSecondInt = (TotalRequests // ElapsedTimeSeconds)
     local ResultString         = format("%5d/%5d", GLOBAL_SuccessCount, TotalRequests)
@@ -193,7 +192,7 @@ local function TEST_Configuration (SslConfiguration, TestConfiguration)
   -- Run the test (will send WAIT_AND_START)
   RunPerformancesTest(TestConfiguration, SslConfiguration)
   -- Start the blocking server loop
-  Timer:Reset()
+  Timer:reset()
   GLOBAL_MainHttpServer:runloop()
   -- Wait for all workers to exit
   while (GLOBAL_CurrentActiveWorkers > 0) do
