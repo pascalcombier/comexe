@@ -41,10 +41,6 @@ local NATIVE_DIR_SEP  = getparam("NATIVE-DIR-SEP")
 -- STRINGS                                                                    --
 --------------------------------------------------------------------------------
 
-local function STRING_Contains (String, Substring)
-  return find(String, Substring, 1, true)
-end
-
 local function STRING_HasSuffix (String, Suffix)
   local SuffixLen = #Suffix
   local Result
@@ -511,7 +507,6 @@ end
 
 local PUBLIC_API = {
   -- Strings
-  contains     = STRING_Contains,
   hassuffix    = STRING_HasSuffix,
   removesuffix = STRING_RemoveSuffix,
   stringtrim   = STRING_Trim,

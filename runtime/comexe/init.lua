@@ -223,6 +223,10 @@ local function STRING_HasPrefix (String, Prefix)
   return (find(String, Prefix, 1, true) == 1)
 end
 
+local function STRING_Contains (String, Substring)
+  return find(String, Substring, 1, true)
+end
+
 local function STRING_RemovePrefix (String, Prefix)
   local Result
   if (Prefix ~= "") and STRING_HasPrefix(String, Prefix) then
@@ -1030,11 +1034,22 @@ local function UIO_Open (Filename, Flags, Mode)
   -- ZIP: readonly
   if HasRuntimePrefix and (not CanWrite) then
     -- Map the filesystem path to ZIP entry path
-    -- COMEXE-RUNTIME/include/... -> comexe/include/...
-    -- COMEXE-RUNTIME/lib/...     -> comexe/lib/...
+    -- COMEXE-RUNTIME/include/<path> -> comexe/include/<path>
+    -- COMEXE-RUNTIME/lib/<path>     -> comexe/lib/<path>
     -- The filenames coming from TCC typically use / even on Windows
     local WantedFilename = STRING_RemovePrefix(Filename, COMEXE_RUNTIME_PREFIX)
-    local ZipEntryName   = format("comexe/%s", WantedFilename)
+    -- Support relative paths like "../math.h"
+    local LooksRelative = STRING_Contains(WantedFilename, "/../")
+      or STRING_Contains(WantedFilename, "/./")
+      or STRING_HasPrefix(WantedFilename, "../")
+      or STRING_HasPrefix(WantedFilename, "./")
+    local UsedFilename
+    if LooksRelative then
+      UsedFilename = PATH_NewPathname(WantedFilename):convert("internal")
+    else
+      UsedFilename = WantedFilename
+    end
+    local ZipEntryName = format("comexe/%s", UsedFilename)
     -- Try to load the file from the ZIP archive
     FileContent = INIT_ZipLoadFile(ZipEntryName)
     if FileContent then
@@ -1789,6 +1804,7 @@ Runtime.newbuffer       = NewBuffer
 Runtime.slice           = INIT_ArraySlice
 Runtime.hasprefix       = STRING_HasPrefix
 Runtime.removeprefix    = STRING_RemovePrefix
+Runtime.contains        = STRING_Contains
 Runtime.readfile        = INIT_ReadFile
 Runtime.writefile       = INIT_WriteFile
 Runtime.setsearcher     = INIT_SetSearcher
