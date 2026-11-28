@@ -302,6 +302,17 @@ static int LIBTCC_CompileString (lua_State *LuaState)
   return 1; /* Number of values returned on the stack */
 }
 
+static int LIBTCC_CompileStringFile (lua_State *LuaState)
+{
+  TCCState   *TccState = lua_touserdata(LuaState, 1);
+  const char *Buffer   = luaL_checkstring(LuaState, 2);
+  const char *Filename = luaL_checkstring(LuaState, 3);
+
+  lua_pushinteger(LuaState, tcc_compile_string_file(TccState, Buffer, Filename));
+
+  return 1; /* Number of values returned on the stack */
+}
+
 static int LIBTCC_Run (lua_State *LuaState)
 {
   TCCState *TccState = lua_touserdata(LuaState, 1);
@@ -704,24 +715,25 @@ static int LIBTCC_GetLuaLibrary (lua_State *LuaState)
 
 static const struct luaL_Reg TCC_FUNCTIONS[] =
 {
-  { "tcc_new",              LIBTCC_New            },
-  { "tcc_delete",           LIBTCC_Delete         },
-  { "tcc_set_output_type",  LIBTCC_SetOutputType  },
-  { "tcc_compile_string",   LIBTCC_CompileString  },
-  { "tcc_run",              LIBTCC_Run            },
-  { "tcc_relocate",         LIBTCC_Relocate       },
-  { "tcc_get_symbol",       LIBTCC_GetSymbol      },
-  { "tcc_add_symbol",       LIBTCC_AddSymbol      },
-  { "tcc_add_file",         LIBTCC_AddFile        },
-  { "tcc_add_library_path", LIBTCC_AddLibraryPath },
-  { "tcc_add_library",      LIBTCC_AddLibrary     },
-  { "tcc_define_symbol",    LIBTCC_DefineSymbol   },
-  { "tcc_undefine_symbol",  LIBTCC_UndefineSymbol },
-  { "tcc_output_file",      LIBTCC_OutputFile     },
-  { "tcc_main",             LIBTCC_RunTccMain     },
-  { "tcc_list_symbols",     LIBTCC_ListSymbols    },
-  { "tcc_get_luastate",     LIBTCC_GetLuaState    },
-  { "tcc_get_lualib",       LIBTCC_GetLuaLibrary  },
+  { "tcc_new",                 LIBTCC_New               },
+  { "tcc_delete",              LIBTCC_Delete            },
+  { "tcc_set_output_type",     LIBTCC_SetOutputType     },
+  { "tcc_compile_string",      LIBTCC_CompileString     },
+  { "tcc_compile_string_file", LIBTCC_CompileStringFile },
+  { "tcc_run",                 LIBTCC_Run               },
+  { "tcc_relocate",            LIBTCC_Relocate          },
+  { "tcc_get_symbol",          LIBTCC_GetSymbol         },
+  { "tcc_add_symbol",          LIBTCC_AddSymbol         },
+  { "tcc_add_file",            LIBTCC_AddFile           },
+  { "tcc_add_library_path",    LIBTCC_AddLibraryPath    },
+  { "tcc_add_library",         LIBTCC_AddLibrary        },
+  { "tcc_define_symbol",       LIBTCC_DefineSymbol      },
+  { "tcc_undefine_symbol",     LIBTCC_UndefineSymbol    },
+  { "tcc_output_file",         LIBTCC_OutputFile        },
+  { "tcc_main",                LIBTCC_RunTccMain        },
+  { "tcc_list_symbols",        LIBTCC_ListSymbols       },
+  { "tcc_get_luastate",        LIBTCC_GetLuaState       },
+  { "tcc_get_lualib",          LIBTCC_GetLuaLibrary     },
   { NULL, NULL }
 };
 
