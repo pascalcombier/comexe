@@ -1094,6 +1094,16 @@ static int FFI_FreeClosure (lua_State *LuaState)
   return 0; /* Number of values returned on the stack */
 }
 
+/* (TCC) Pointer to lua_CFunction -> Lua function */
+static int FFI_ImportCFunction (lua_State *LuaState)
+{
+  lua_CFunction Function = (lua_CFunction)lua_touserdata(LuaState, 1);
+  
+  lua_pushcfunction(LuaState, Function);
+  
+  return 1; /* Number of values returned on the stack */
+}
+
 /*============================================================================*/
 /* MEMORY AND POINTERS                                                        */
 /*============================================================================*/
@@ -1525,6 +1535,7 @@ static const struct luaL_Reg FFI_FUNCTIONS[] =
   { "freecif",              FFI_FreeCif               },
   { "newclosure",           FFI_NewClosure            },
   { "freeclosure",          FFI_FreeClosure           },
+  { "importcfunction",      FFI_ImportCFunction       },
   /* Memory and pointers */
   { "readmemory",           FFI_ReadMemory            },
   { "writememory",          FFI_WriteMemory           },
