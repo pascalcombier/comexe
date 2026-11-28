@@ -964,9 +964,11 @@ end
 local PUBLIC_API = {
   -- High level functions
   loadlib        = LoadLibrary,
-  -- Those functions are intended to work with libtcc
-  importfunction = WrapFunction,  -- C function pointer -> Lua function
-  newcallback    = CreateClosure, -- Lua function       -> C function pointer
+  -- C function pointers -> Lua functions
+  importfunction  = WrapFunction,           -- C function pointer
+  importcfunction = libffi.importcfunction, -- lua_CFunction pointer (tcc)
+  -- Lua functions -> C function pointers
+  exportcallback  = CreateClosure,
   -- Direct imports from libffi raw bindings
   newpointer     = libffi.newpointer, -- (High, Low)
   convertpointer = libffi.convertpointer,

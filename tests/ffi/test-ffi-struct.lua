@@ -156,7 +156,7 @@ local function PairTransformCallback (InputPair)
   return OutputPair
 end
 
-local PairCallback        = ffi.newcallback(PairTransformCallback, PairStruct, PairStruct)
+local PairCallback        = ffi.exportcallback(PairTransformCallback, PairStruct, PairStruct)
 local PairCallbackPointer = PairCallback:getpointer()
 
 assert(PairCallback)

@@ -214,7 +214,7 @@ We also use [DrawTextW](https://learn.microsoft.com/en-us/windows/win32/api/winu
 
 ## Window procedure
 
-The window procedure must be converted to a callback with the [FFI function newcallback](./comexe-reference-ffi.md#main-functions):
+The window procedure must be converted to a callback with the [FFI function exportcallback](./comexe-reference-ffi.md#main-functions):
 
 ```lua
 local function WindowProcedure (Window, Message, WParam, LParam)
@@ -270,7 +270,7 @@ local function WindowProcedure (Window, Message, WParam, LParam)
 end
 
 -- Create Lua callback for WindowProcedure (top-level to prevent garbage collection)
-local WindowProcClosure = newcallback(WindowProcedure, sint64, pointer, uint32, uint64, sint64)
+local WindowProcClosure = exportcallback(WindowProcedure, sint64, pointer, uint32, uint64, sint64)
 ```
 
 ## Init

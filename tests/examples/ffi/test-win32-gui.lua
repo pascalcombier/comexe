@@ -24,14 +24,14 @@ local ffi = require("com.ffi")
 
 local format = string.format
 
-local NULL        = ffi.NULL
-local newinstance = ffi.newinstance
-local newcallback = ffi.newcallback
-local newpointer  = ffi.newpointer
-local sint64      = ffi.sint64
-local pointer     = ffi.pointer
-local uint32      = ffi.uint32
-local uint64      = ffi.uint64
+local NULL           = ffi.NULL
+local newinstance    = ffi.newinstance
+local exportcallback = ffi.exportcallback
+local newpointer     = ffi.newpointer
+local sint64         = ffi.sint64
+local pointer        = ffi.pointer
+local uint32         = ffi.uint32
+local uint64         = ffi.uint64
 
 --------------------------------------------------------------------------------
 -- FFI IMPORTS                                                                --
@@ -497,7 +497,7 @@ local function WindowProcedure (Window, Message, WParam, LParam)
 end
 
 -- Create lua callback for WindowProcedure (top-level to prevent garbage collection)
-local WindowProcClosure = newcallback(WindowProcedure, sint64, pointer, uint32, uint64, sint64)
+local WindowProcClosure = exportcallback(WindowProcedure, sint64, pointer, uint32, uint64, sint64)
 
 --------------------------------------------------------------------------------
 -- MAIN                                                                       --

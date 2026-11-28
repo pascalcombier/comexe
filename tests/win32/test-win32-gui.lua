@@ -861,7 +861,7 @@ end
 
 local function CreateWindow ()
   -- Create window procedure closure
-  local WindowProcClosure = LibFFI.newcallback(WindowProcedure, sint64, pointer, uint32, uint64, sint64)
+  local WindowProcClosure = LibFFI.exportcallback(WindowProcedure, sint64, pointer, uint32, uint64, sint64)
   local WindowProcPointer = WindowProcClosure:getpointer()
   assert(WindowProcPointer)  
   -- Write WNDCLASSEX structure

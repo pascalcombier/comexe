@@ -47,7 +47,7 @@ local function CompareByAge (PointerA, PointerB)
   return (UserA:get("Age") - UserB:get("Age"))
 end
 
-local CompareCallback = libffi.newcallback(CompareByAge, libffi.int32_t, libffi.pointer, libffi.pointer)
+local CompareCallback = libffi.exportcallback(CompareByAge, libffi.int32_t, libffi.pointer, libffi.pointer)
 
 local function ConfigureUser (Array, Index, Id, Name, Age)
   local User = Array:get(Index)

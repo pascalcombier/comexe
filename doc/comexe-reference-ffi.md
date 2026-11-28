@@ -193,7 +193,7 @@ local function CompareByAge (PointerA, PointerB)
   return (UserA:get("Age") - UserB:get("Age"))
 end
 
-local CompareCallback = libffi.newcallback(CompareByAge, libffi.int32_t, libffi.pointer, libffi.pointer)
+local CompareCallback = libffi.exportcallback(CompareByAge, libffi.int32_t, libffi.pointer, libffi.pointer)
 
 local function ConfigureUser (Array, Index, Id, Name, Age)
   local User = Array:get(Index)
@@ -293,12 +293,13 @@ myfunction()
 |--------------------------------------------------------------------|----------------------------|-----------------------------------------------------------------------|
 | `ffi.loadlib("library.dll")`                                       | Library object or nil      | Load a shared library.                                                |
 | `ffi.loadlib("os", "dll", ...)`                                    | Library object or nil      | Load a shared library. Accepts OS-name and library-name pairs.        |
-| `ffi.newcallback(Function, ReturnType, ...)`                       | Callback object            | Wrap a Lua function into a C callback.                                |
+| `ffi.exportcallback(Function, ReturnType, ...)`                    | Callback object            | Export a Lua function as a C callback.                                |
 | `ffi.newstructure("Name", fieldtype, "fieldname", ...)`            | StructureType, ErrorString | Create a structure type from alternating field types and field names. |
 | `ffi.newarray(Type, Count)`                                        | Array object               | Allocate a GC-managed array of `Count` elements of the given type.    |
 | `ffi.newinstance(Type)`                                            | Structure instance         | Allocate and return one structure instance.                           |
 | `ffi.sizeof(Type)`                                                 | size in bytes              | Return the size in bytes of any FFI type, including structures.       |
 | `ffi.importfunction(FunctionPointer, ReturnType, ParamType1, ...)` | Function, PrivateContext   | Import a C function into Lua from a pointer.                          |
+| `ffi.importcfunction(FunctionPointer)`                             | Function                   | Import a `lua_CFunction` pointer as a Lua function (used by TCC).     |
 | `ffi.readmemory(Pointer, Offset, Length)`                          | string                     | Read `Length` bytes from a pointer at the given byte `Offset`.        |
 | `ffi.readstring(Pointer [, Offset])`                               | string                     | Read a null-terminated C string from a pointer.                       |
 | `ffi.readstringw(Pointer [, Offset])`                              | string                     | Read a null-terminated UTF-16 string from a pointer.                  |
@@ -398,9 +399,9 @@ Structure instance objects are returned by `ffi.newinstance`, `ffi.newarray`, or
 
 ## Callback objects
 
-**Callback objects** wrap a Lua function in a C-callable function pointer.
+**Callback objects** are a Lua function exported as a function pointer.
 
-Callback objects are returned by `ffi.newcallback(Function, ReturnType, ...)`.
+Callback objects are returned by `ffi.exportcallback(Function, ReturnType, ...)`.
 
 | Method                  | Description                                      |
 |-------------------------|--------------------------------------------------|
