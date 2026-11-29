@@ -113,15 +113,15 @@ local members          = RawCom.idispatch_members
 local getobjecttype    = RawCom.idispatch_gettype
 
 -- FFI helpers for COM interface newinterface and newhandler
-local readvalue      = ffi.readvalue
-local readmemory     = ffi.readmemory
-local writevalue     = ffi.writevalue
-local importfunction = ffi.importfunction
-local pointer        = ffi.pointer
-local newcallback    = ffi.newcallback
-local uint32         = ffi.uint32
-local NULL           = ffi.NULL
-local POINTER_SIZE   = ffi.sizeof(pointer)
+local readvalue       = ffi.readvalue
+local readmemory      = ffi.readmemory
+local writevalue      = ffi.writevalue
+local importfunction  = ffi.importfunction
+local pointer         = ffi.pointer
+local exportcallback  = ffi.exportcallback
+local uint32          = ffi.uint32
+local NULL            = ffi.NULL
+local POINTER_SIZE    = ffi.sizeof(pointer)
 
 -- Pre-declaration, implemented in COM_VariantToLuaImpl. We need to pre-declare
 -- that because it is used quite early in UNKNOWN_NewIEnumVARIANT, but at that
@@ -1633,10 +1633,10 @@ local function COM_NewCallbackHandler (InvokeCallback, Arguments)
     return Result
   end
   -- Allocations
-  local QueryIfClosure = newcallback(QueryInterface, uint32, pointer, pointer, pointer)
-  local AddRefClosure  = newcallback(AddRef,         uint32, pointer)
-  local ReleaseClosure = newcallback(Release,        uint32, pointer)
-  local InvokeClosure  = newcallback(Invoke, unpack(Signature))
+  local QueryIfClosure = exportcallback(QueryInterface, uint32, pointer, pointer, pointer)
+  local AddRefClosure  = exportcallback(AddRef,         uint32, pointer)
+  local ReleaseClosure = exportcallback(Release,        uint32, pointer)
+  local InvokeClosure  = exportcallback(Invoke, unpack(Signature))
   local ObjectPointer  = ffi.malloc(POINTER_SIZE)     -- struct Object { const Vtbl* lpVtbl; }
   local VtblPointer    = ffi.malloc(4 * POINTER_SIZE) -- struct Vtbl   { QueryIf, AddRef, Release, Invoke }
   -- Set fields
