@@ -255,6 +255,7 @@ local FILE_LIST = {
     "runtime/comexe/usr/share/lua/5.5/com/ssl-server.lua",
     "runtime/comexe/usr/share/lua/5.5/com/ssl.lua",
     "runtime/comexe/usr/share/lua/5.5/com/stopwatch.lua",
+    "runtime/comexe/usr/share/lua/5.5/com/tcc.lua",
     "runtime/comexe/usr/share/lua/5.5/com/websocket.lua",
     "runtime/comexe/usr/share/lua/5.5/com/webview2.h",
     "runtime/comexe/usr/share/lua/5.5/com/webview2.lua",
