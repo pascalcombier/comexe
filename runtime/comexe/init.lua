@@ -198,8 +198,16 @@ local STDIO_ERROR_NAMES = {
   [ESPIPE] = "ESPIPE"
 }
 
--- Prefix must match the prefix defined in libtcc at build time
+-- This prefix allow TCC to find system headers, libraries, object files
+-- But not program-specific C files or header
+-- Prefix must match TCC CONFIG_SYSROOT defined at build time
 local COMEXE_RUNTIME_PREFIX = "COMRAD-RUNTIME-V2/"
+
+-- This prefix allows TCC to find C files and files #included in C files
+-- Support tcc.lua to find C source with from tcc.loadresource()
+-- Must match tcc.lua:RESOURCE_PREFIX. UIO redirects COMEXE-RESOURCE/dir/foo.c
+-- to the resource dir/foo.c through loadresource().
+local COMEXE_RESOURCE_PREFIX = "COMEXE-RESOURCE/"
 
 -- We need to keep a reference to original arg for INIT_GetArgs. This file will
 -- override global arg to make command line parsing compatible between
@@ -1019,7 +1027,6 @@ local O_BINARY = 32768 -- Needed by tcc_write_elf_file
 local function UIO_Open (Filename, Flags, Mode)
   -- local variables
   local Result
-  local FileContent
   -- Handle defaults
   local FileMode
   if (Mode == nil) or (Mode == 0) then
@@ -1029,40 +1036,49 @@ local function UIO_Open (Filename, Flags, Mode)
   end
   -- Check if writing
   local CanWrite = (((Flags & O_WRONLY) ~= 0) or ((Flags & O_RDWR) ~= 0))
-  -- Detect if the request is for TCC files (UIO virtual IO layer)
-  local HasRuntimePrefix = STRING_HasPrefix(Filename, COMEXE_RUNTIME_PREFIX)
-  -- ZIP: readonly
-  if HasRuntimePrefix and (not CanWrite) then
+  -- Virtual paths: tcc data and embedded ZIP resources (readonly)
+  if (not CanWrite) then
+    local FileContent
+    local FileName
     -- Map the filesystem path to ZIP entry path
     -- COMEXE-RUNTIME/include/<path> -> comexe/include/<path>
     -- COMEXE-RUNTIME/lib/<path>     -> comexe/lib/<path>
     -- The filenames coming from TCC typically use / even on Windows
-    local WantedFilename = STRING_RemovePrefix(Filename, COMEXE_RUNTIME_PREFIX)
-    -- Support relative paths like "../math.h"
-    local LooksRelative = STRING_Contains(WantedFilename, "/../")
-      or STRING_Contains(WantedFilename, "/./")
-      or STRING_HasPrefix(WantedFilename, "../")
-      or STRING_HasPrefix(WantedFilename, "./")
-    local UsedFilename
-    if LooksRelative then
-      UsedFilename = PATH_NewPathname(WantedFilename):convert("internal")
-    else
-      UsedFilename = WantedFilename
+    if STRING_HasPrefix(Filename, COMEXE_RUNTIME_PREFIX) then
+      local WantedFilename = STRING_RemovePrefix(Filename, COMEXE_RUNTIME_PREFIX)
+      -- Support relative paths like "../math.h"
+      local LooksRelative = STRING_Contains(WantedFilename, "/../")
+        or STRING_Contains(WantedFilename, "/./")
+        or STRING_HasPrefix(WantedFilename, "../")
+        or STRING_HasPrefix(WantedFilename, "./")
+      local UsedFilename
+      if LooksRelative then
+        UsedFilename = PATH_NewPathname(WantedFilename):convert("internal")
+      else
+        UsedFilename = WantedFilename
+      end
+      FileName    = Filename
+      FileContent = INIT_ZipLoadFile(format("comexe/%s", UsedFilename))
+      -- Resources: user files requested by TCC (like headers)
+    elseif STRING_HasPrefix(Filename, COMEXE_RESOURCE_PREFIX) then
+      -- Warning: INIT_LoadResource not available here
+      FileName    = STRING_RemovePrefix(Filename, COMEXE_RESOURCE_PREFIX)
+      FileContent = Runtime.loadresource(FileName, "AUTO")
     end
-    local ZipEntryName = format("comexe/%s", UsedFilename)
-    -- Try to load the file from the ZIP archive
-    FileContent = INIT_ZipLoadFile(ZipEntryName)
+    -- Register the virtual file
     if FileContent then
       -- File found in ZIP, create file descriptor
       local NewFd = GetNewId()
       UioFiles[NewFd] = {
-        FileType = "ZIP",    -- Mark as ZIP file (read-only)
-        Filename = Filename, -- Keep original filename with prefix
+        FileType = "ZIP", -- Read-only
+        Filename = FileName,
         Contents = FileContent,
         Position = 1,
         Flags    = Flags
       }
       Result = NewFd
+    elseif FileName then
+      Result = -ENOENT -- A virtual path that does not exist
     end
   end
   -- If not found, try filesystem
