@@ -7,7 +7,7 @@ local MiniHttpd  = require("com.mini-httpd")
 local HelloHttpd = require("hello-httpd")
 local Thread     = require("com.thread")
 local Event      = require("com.event")
-local Stopwatch  = require("com.stopwatch")
+local Stopwatch  = require("com.test.stopwatch")
 
 local format = string.format
 

@@ -16,37 +16,13 @@
 -- UTF-8 either with a double 0x00 for UTF-16.
 
 --------------------------------------------------------------------------------
--- TESTS BOILERPLATE                                                          --
---------------------------------------------------------------------------------
-
--- This kind of code should not appear in the real use of ComEXE
---
--- Initialize package.path to include ..\lib\xxx because test libraries are in
--- this directory
-
-local function TEST_UpdatePackagePath (RelativeDirectory)
-  -- Retrieve package confiuration (file loadlib.c, function luaopen_package)
-  local Configuration = package.config
-  local LUA_DIRSEP    = Configuration:sub(1, 1)
-  local LUA_PATH_SEP  = Configuration:sub(3, 3)
-  local LUA_PATH_MARK = Configuration:sub(5, 5)
-  -- Load required modules
-  local Runtime   = require("com.runtime")
-  local Directory = Runtime.getrelativepath(RelativeDirectory) -- relative to arg[0] directory
-  -- Prepend path in a Linux/Windows compatible way
-  package.path = string.format("%s%s%s.lua%s%s", Directory, LUA_DIRSEP, LUA_PATH_MARK, LUA_PATH_SEP, package.path)
-end
-
-TEST_UpdatePackagePath("../lib")
-
---------------------------------------------------------------------------------
 -- MODULE IMPORTS                                                             --
 --------------------------------------------------------------------------------
 
 local Runtime  = require("com.runtime")
 local win32    = require("com.win32")
 local uv       = require("luv")
-local reporter = require("mini-reporter")
+local reporter = require("com.test.reporter")
 
 local format = string.format
 local byte   = string.byte

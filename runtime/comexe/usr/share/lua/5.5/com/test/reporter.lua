@@ -1,4 +1,15 @@
 --------------------------------------------------------------------------------
+-- INFORMATION                                                                --
+--------------------------------------------------------------------------------
+
+-- Test reporter: count and print the result of each test step
+--
+-- local Reporter = require("com.test.reporter").new()
+-- Reporter:block("NOMINAL")
+-- Reporter:expect("case-01", Condition)
+-- Reporter:summary("os.exit")
+
+--------------------------------------------------------------------------------
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
@@ -7,7 +18,7 @@ local append = table.insert
 local write  = io.write
 
 --------------------------------------------------------------------------------
--- MINI TEST REPORTER                                                         --
+-- REPORTER                                                                   --
 --------------------------------------------------------------------------------
 
 local function REPORTER_MethodBlock (Reporter, Name)

@@ -4,7 +4,7 @@
 
 -- Stopwatch: measure elapsed time
 --
--- local Stopwatch = require("com.stopwatch")
+-- local Stopwatch = require("com.test.stopwatch")
 -- local Timer     = Stopwatch.new()
 -- Timer:start()
 -- Work()

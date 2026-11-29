@@ -1,32 +1,8 @@
 --------------------------------------------------------------------------------
--- TESTS BOILERPLATE FOR PACKAGE.PATH                                         --
+-- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
--- This kind of code should not appear in the real use of ComEXE
---
--- Initialize package.path to include ..\lib\xxx because test libraries are in
--- this directory
-
-local function TEST_UpdatePackagePath (RelativeDirectory)
-  -- Retrieve package confiuration (file loadlib.c, function luaopen_package)
-  local Configuration = package.config
-  local LUA_DIRSEP    = Configuration:sub(1, 1)
-  local LUA_PATH_SEP  = Configuration:sub(3, 3)
-  local LUA_PATH_MARK = Configuration:sub(5, 5)
-  -- Load required modules
-  local Runtime   = require("com.runtime")
-  local Directory = Runtime.getrelativepath(RelativeDirectory) -- relative to arg[0] directory
-  -- Prepend path in a Linux/Windows compatible way
-  package.path = string.format("%s%s%s.lua%s%s", Directory, LUA_DIRSEP, LUA_PATH_MARK, LUA_PATH_SEP, package.path)
-end
-
-TEST_UpdatePackagePath("../lib")
-
---------------------------------------------------------------------------------
--- TESTS BOILERPLATE FOR PACKAGE.PATH                                         --
---------------------------------------------------------------------------------
-
-local reporter = require("mini-reporter")
+local reporter = require("com.test.reporter")
 local Win32    = require("com.win32")
 
 local format = string.format
@@ -44,7 +20,7 @@ local expandstrings = Win32.expandstrings
 local Reporter = reporter.new()
 
 --------------------------------------------------------------------------------
--- CONSTANTS                                                                      --
+-- CONSTANTS                                                                  --
 --------------------------------------------------------------------------------
 
 local SAM_READ            = regsam("KEY_READ")
