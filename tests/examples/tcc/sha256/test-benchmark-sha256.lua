@@ -1,0 +1,137 @@
+--------------------------------------------------------------------------------
+-- INFORMATION                                                                --
+--------------------------------------------------------------------------------
+
+-- Microbenchmark
+-- MIT sha2.lua "standard" lib from Egor Skriptunoff
+-- Public Domain sha256.c from Brad Conte, compiled with libtcc
+-- Apache 2.0 mbedtls hashing, compiled AOT with GCC + optimizations
+
+--------------------------------------------------------------------------------
+-- IMPORTS                                                                    --
+--------------------------------------------------------------------------------
+
+local Runtime   = require("com.runtime")
+local Mbedtls   = require("com.mbedtls")
+local Tcc       = require("com.tcc")
+local Stopwatch = require("com.stopwatch")
+
+local format = string.format
+local min    = math.min
+local max    = math.max
+
+--------------------------------------------------------------------------------
+-- GLOBAL VARIABLES                                                           --
+--------------------------------------------------------------------------------
+
+local TARGET_DURATION_S = 1.0
+local MIN_ROUNDS        = 10
+local MAX_ROUNDS        = 1000000
+
+local Timer = Stopwatch.new()
+
+--------------------------------------------------------------------------------
+-- LOAD sha2.lua                                                              --
+--------------------------------------------------------------------------------
+
+-- sha2-patched.lua is same as sha2.lua but fixed for lua 5.5
+
+local Sha2LuaContents = Runtime.loadresource("sha2-patched.lua")
+assert(Sha2LuaContents, "missing sha2-patched.lua")
+
+local Sha2Chunk = load(Sha2LuaContents, "@sha2-patched.lua")
+assert(Sha2Chunk, "cannot compile sha2-patched.lua")
+
+local LuaSha2 = Sha2Chunk()
+
+--------------------------------------------------------------------------------
+-- LOAD sha256-lua.c                                                          --
+--------------------------------------------------------------------------------
+
+-- Load C code and export C function Sha256
+local Lib = Tcc.loadresource({ "sha256.c", "sha256-lua.c" }, { "Sha256" })
+
+--------------------------------------------------------------------------------
+-- PRIVATE FUNCTIONS                                                          --
+--------------------------------------------------------------------------------
+
+local function Clamp (Value, Minimum, Maximum)
+  return max(Minimum, min(Maximum, Value))
+end
+
+local function Measure (Function, UserData, Rounds)
+  Timer:reset()
+  for Index = 1, Rounds do
+    Function(UserData)
+  end
+  Timer:stop()
+  return Timer:elapsed()
+end
+
+local function Report (Name, DurationSeconds, UserData, Rounds)
+  local MiB = ((#UserData * Rounds) / (1024 * 1024))
+  print(format("%-8s %2.2fs %8.2f MiB/s %6d rounds",
+               Name,
+               DurationSeconds,
+               (MiB / DurationSeconds),
+               Rounds))
+end
+
+local function Benchmark (Name, Function, UserData)
+  -- Find how many rounds make the measurement longer than 10 ms
+  local Rounds          = 1
+  local DurationSeconds = Measure(Function, UserData, Rounds)
+  while (DurationSeconds < 0.01) and (Rounds < MAX_ROUNDS) do
+    Rounds          = (Rounds * 10)
+    DurationSeconds = Measure(Function, UserData, Rounds)
+  end
+  -- Evaluate rounds for 1 second benchmark duration
+  local DurationPerCall = (DurationSeconds / Rounds)
+  local TargetRounds    = Clamp((TARGET_DURATION_S // DurationPerCall), MIN_ROUNDS, MAX_ROUNDS)
+  -- Measure benchmark
+  local BenchmarkDurationSeconds = Measure(Function, UserData, TargetRounds)
+  Report(Name, BenchmarkDurationSeconds, UserData, TargetRounds)
+end
+
+--------------------------------------------------------------------------------
+-- MAIN                                                                       --
+--------------------------------------------------------------------------------
+
+local function LuaSha256 (Text)
+  return LuaSha2.sha256(Text)
+end
+
+local function MbedtlsSha256 (Text)
+  return Mbedtls.hashstring(Text, "SHA256")
+end
+
+-- TEST RESULT VALIDATION
+
+local TEST_DATA = {
+  "",
+  "abc",
+  "The quick brown fox jumps over the lazy dog",
+  string.rep("x", 1000),
+  string.rep("0123456789", 10000),
+  string.rep("The quick brown fox jumps over the lazy dog. ", 256)
+}
+
+for Index = 1, #TEST_DATA do
+  local Text     = TEST_DATA[Index]
+  local Expected = LuaSha256(Text)
+  local TccText  = Lib.Sha256(Text)
+  local MbedText = MbedtlsSha256(Text)
+  assert((TccText == Expected),  format("TCC mismatch at TEST_DATA %d", Index))
+  assert((MbedText == Expected), format("mbedtls mismatch at TEST_DATA %d", Index))
+end
+
+-- TEST PERFORMANCE
+
+-- Take the last example
+local Data = TEST_DATA[#TEST_DATA]
+
+Benchmark("lua",     LuaSha256,     Data)
+Benchmark("tcc",     Lib.Sha256,    Data)
+Benchmark("mbedtls", MbedtlsSha256, Data)
+
+Tcc.unload(Lib)
