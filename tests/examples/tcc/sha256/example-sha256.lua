@@ -3,7 +3,7 @@ local uv  = require("luv")
 
 local InputFile = arg[1]
 if (not InputFile) then
-  print("usage: lua55ce test-example-sha256.lua <file>")
+  print("usage: lua55ce example-sha256.lua <file>")
   os.exit(1)
 end
 

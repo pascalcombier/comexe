@@ -18,9 +18,9 @@
 /* HEADERS                                                                    */
 /*============================================================================*/
 
-#include <lua.h>
-#include <lauxlib.h>
-#include <stdlib.h>
+#include <lua.h>     /* lua_pushlightuserdata, lua_touserdata */
+#include <lauxlib.h> /* luaL_error */
+#include <stdlib.h>  /* malloc, free */
 
 #include "sha256.h"
 
