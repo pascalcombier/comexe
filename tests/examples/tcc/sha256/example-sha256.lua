@@ -9,7 +9,7 @@ end
 
 -- Load C code and export the SHA-256 API
 local Library = Tcc.loadresource({ "sha256.c", "sha256-lua.c" },
-  { "Sha256New", "Sha256Init", "Sha256Update", "Sha256Final", "Sha256Free" })
+  { "Sha256New", "Sha256Update", "Sha256Final", "Sha256Free" })
 
 local ShaContext = Library.Sha256New()
 
@@ -28,8 +28,6 @@ end
 
 local CHUNK_SIZE = (1024 * 1024)
 local EOF        = false
-
-Library.Sha256Init(ShaContext)
 
 while (not EOF) do
   local Data, ReadErrorString = uv.fs_read(File, CHUNK_SIZE)

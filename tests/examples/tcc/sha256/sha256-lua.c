@@ -6,7 +6,6 @@
  *
  * Usage:
  *   local Context = Library.Sha256New()
- *   Library.Sha256Init(Context)
  *   Library.Sha256Update(Context, "data-chunk-1")
  *   Library.Sha256Update(Context, "data-chunk-2")
  *   Library.Sha256Update(Context, "data-chunk-3")
@@ -27,18 +26,6 @@
 /*============================================================================*/
 /* PRIVATE FUNCTIONS                                                          */
 /*============================================================================*/
-
-static SHA256_CTX *ValidateContext (lua_State *LuaState)
-{
-  SHA256_CTX *Context = lua_touserdata(LuaState, 1);
-
-  if (Context == NULL)
-  {
-    luaL_error(LuaState, "invalid SHA-256 context");
-  }
-
-  return Context;
-}
 
 static void FormatHexDigest (const BYTE Digest[], char Output[])
 {
@@ -62,28 +49,22 @@ int Sha256New (lua_State *LuaState)
 {
   SHA256_CTX *Context = malloc(sizeof(SHA256_CTX));
 
-  if (Context == NULL)
+  if (Context != NULL)
+  {
+    sha256_init(Context);
+    lua_pushlightuserdata(LuaState, Context);
+  }
+  else
   {
     luaL_error(LuaState, "cannot allocate SHA-256 context");
   }
 
-  lua_pushlightuserdata(LuaState, Context);
-
   return 1; /* Number of values returned on the stack */
-}
-
-int Sha256Init (lua_State *LuaState)
-{
-  SHA256_CTX *Context = ValidateContext(LuaState);
-
-  sha256_init(Context);
-
-  return 0; /* Number of values returned on the stack */
 }
 
 int Sha256Update (lua_State *LuaState)
 {
-  SHA256_CTX *Context = ValidateContext(LuaState);
+  SHA256_CTX *Context = lua_touserdata(LuaState, 1);
   const char *Data;
   size_t      SizeInBytes;
 
@@ -96,7 +77,7 @@ int Sha256Update (lua_State *LuaState)
 
 int Sha256Final (lua_State *LuaState)
 {
-  SHA256_CTX *Context = ValidateContext(LuaState);
+  SHA256_CTX *Context = lua_touserdata(LuaState, 1);
   BYTE        Digest[SHA256_BLOCK_SIZE];
   char        HexBuffer[(SHA256_BLOCK_SIZE * 2) + 1];
 
@@ -111,7 +92,7 @@ int Sha256Final (lua_State *LuaState)
 
 int Sha256Free (lua_State *LuaState)
 {
-  SHA256_CTX *Context = ValidateContext(LuaState);
+  SHA256_CTX *Context = lua_touserdata(LuaState, 1);
 
   free(Context);
 
