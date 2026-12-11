@@ -48,8 +48,9 @@ local LuaSha2 = Sha2Chunk()
 -- LOAD sha256-lua.c                                                          --
 --------------------------------------------------------------------------------
 
--- Load C code and export C function Sha256
-local Lib = Tcc.loadresource({ "sha256.c", "sha256-lua.c" }, { "Sha256" })
+-- Load C code and export the SHA-256 streaming API
+local Lib = Tcc.loadresource({ "sha256.c", "sha256-lua.c" },
+  { "Sha256New", "Sha256Update", "Sha256Final", "Sha256Free" })
 
 --------------------------------------------------------------------------------
 -- PRIVATE FUNCTIONS                                                          --
@@ -97,12 +98,20 @@ end
 -- MAIN                                                                       --
 --------------------------------------------------------------------------------
 
-local function LuaSha256 (Text)
-  return LuaSha2.sha256(Text)
+local function LuaSha256 (Data)
+  return LuaSha2.sha256(Data)
 end
 
-local function MbedtlsSha256 (Text)
-  return Mbedtls.hashstring(Text, "SHA256")
+local function MbedtlsSha256 (Data)
+  return Mbedtls.hashstring(Data, "SHA256")
+end
+
+local function TccSha256 (Data)
+  local ShaContext = Lib.Sha256New()
+  Lib.Sha256Update(ShaContext, Data)
+  local Digest = Lib.Sha256Final(ShaContext)
+  Lib.Sha256Free(ShaContext)
+  return Digest
 end
 
 -- TEST RESULT VALIDATION
@@ -119,7 +128,7 @@ local TEST_DATA = {
 for Index = 1, #TEST_DATA do
   local Text     = TEST_DATA[Index]
   local Expected = LuaSha256(Text)
-  local TccText  = Lib.Sha256(Text)
+  local TccText  = TccSha256(Text)
   local MbedText = MbedtlsSha256(Text)
   assert((TccText == Expected),  format("TCC mismatch at TEST_DATA %d", Index))
   assert((MbedText == Expected), format("mbedtls mismatch at TEST_DATA %d", Index))
@@ -131,7 +140,7 @@ end
 local Data = TEST_DATA[#TEST_DATA]
 
 Benchmark("lua",     LuaSha256,     Data)
-Benchmark("tcc",     Lib.Sha256,    Data)
+Benchmark("tcc",     TccSha256,     Data)
 Benchmark("mbedtls", MbedtlsSha256, Data)
 
 Tcc.unload(Lib)
