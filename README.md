@@ -112,6 +112,7 @@ Windows GUI from Lua:
 - [Fetching JSON data over HTTP](./doc/page-github-http-client.md)
 - [Using SQLite](./doc/page-sqlite3.md)
 - [Using the FFI to wrap a C library](./doc/page-ffi-sqlite.md)
+- [Calling C from Lua at runtime](./doc/page-tcc.md)
 - [Using Fennel with ComEXE](./doc/page-fennel.md)
 - [Building a GUI with WebView2](./doc/page-webview2.md)
 - [Using Easycom with Excel](./doc/page-win32-com-excel.md)
