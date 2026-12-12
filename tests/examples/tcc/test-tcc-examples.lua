@@ -2,7 +2,7 @@
 -- INFORMATION                                                                --
 --------------------------------------------------------------------------------
 
--- Automatic test for runner.lua
+-- Non-regression test for runner.lua
 -- Spawn lua55ce sha256/example-sha256.lua file.dat
 
 --------------------------------------------------------------------------------
