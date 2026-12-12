@@ -1,4 +1,4 @@
-# Calling C from Lua at runtime
+# Calling C from Lua with libtcc
 
 * [Introduction](#introduction)
 * [Preparation](#preparation)

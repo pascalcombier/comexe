@@ -86,6 +86,7 @@ The default, with no suffix, is the console build. `-dbg` is the debug build, `-
 
 - Native threads: one per Lua state
 - libffi: call C libraries from Lua
+- libtcc: compile and call C at run time (needs `libtcc.dll` or `libtcc.so`)
 - libuv (luv), LuaSocket, mbedtls, LPEG, dkjson, minizip
 - SQLite (needs `sqlite3.dll` or `libsqlite3.so.0`)
 
@@ -112,7 +113,7 @@ Windows GUI from Lua:
 - [Fetching JSON data over HTTP](./doc/page-github-http-client.md)
 - [Using SQLite](./doc/page-sqlite3.md)
 - [Using the FFI to wrap a C library](./doc/page-ffi-sqlite.md)
-- [Calling C from Lua at runtime](./doc/page-tcc.md)
+- [Calling C from Lua with libtcc](./doc/page-tcc.md)
 - [Using Fennel with ComEXE](./doc/page-fennel.md)
 - [Building a GUI with WebView2](./doc/page-webview2.md)
 - [Using Easycom with Excel](./doc/page-win32-com-excel.md)
