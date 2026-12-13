@@ -17,8 +17,8 @@
 /* HEADERS                                                                    */
 /*============================================================================*/
 
-#include <lua.h>     /* lua_pushlightuserdata, lua_touserdata */
-#include <lauxlib.h> /* luaL_error */
+#include <lua.h>     /* lua_pushlightuserdata, lua_touserdata, lua_pushlstring */
+#include <lauxlib.h> /* luaL_error, luaL_checklstring */
 #include <stdlib.h>  /* malloc, free */
 
 #include "sha256.h"
@@ -82,9 +82,7 @@ int Sha256Final (lua_State *LuaState)
   char        HexBuffer[(SHA256_BLOCK_SIZE * 2) + 1];
 
   sha256_final(Context, Digest);
-
   FormatHexDigest(Digest, HexBuffer);
-
   lua_pushlstring(LuaState, HexBuffer, (SHA256_BLOCK_SIZE * 2));
 
   return 1; /* Number of values returned on the stack */
