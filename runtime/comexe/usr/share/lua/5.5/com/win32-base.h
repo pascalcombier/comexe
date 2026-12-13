@@ -42,8 +42,6 @@
 /* SetWindowPos                                                               */
 /*============================================================================*/
 
-#define SWP_NOSIZE       0x0001
-#define SWP_NOMOVE       0x0002
 #define SWP_NOZORDER     0x0004
 #define SWP_NOACTIVATE   0x0010
 #define SWP_FRAMECHANGED 0x0020
