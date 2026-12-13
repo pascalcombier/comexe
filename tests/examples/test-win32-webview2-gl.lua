@@ -22,7 +22,7 @@ if (not Javascript) then
   os.exit(1)
 end
 
-local Fullscreen = false
+local Window
 
 -- WebView event callback
 local function WebViewEventHandler (WebView, UiEvent)
@@ -30,16 +30,16 @@ local function WebViewEventHandler (WebView, UiEvent)
     -- The page is ready: run the WebGL script
     WebView:execute(Javascript)
   elseif (UiEvent == "toggle") then
-    Fullscreen = (not Fullscreen)
-    WebView:setfullscreen(Fullscreen)
+    local Enabled = (not Window:isfullscreen())
+    Window:setfullscreen(Enabled)
   elseif (UiEvent == "exit") then
     WebView:close()
   end
 end
 
 -- New webview window
-local WebView = webview.new(Html, WebViewEventHandler)
-WebView:show()
+Window = webview.new(Html, WebViewEventHandler)
+Window:show()
 
 -- Wait for all the windows to be closed by the user
 webview.runloop()
