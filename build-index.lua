@@ -258,6 +258,7 @@ local FILE_LIST = {
     "runtime/comexe/usr/share/lua/5.5/com/test/reporter.lua",
     "runtime/comexe/usr/share/lua/5.5/com/test/stopwatch.lua",
     "runtime/comexe/usr/share/lua/5.5/com/websocket.lua",
+    "runtime/comexe/usr/share/lua/5.5/com/webview2-core.lua",
     "runtime/comexe/usr/share/lua/5.5/com/webview2.h",
     "runtime/comexe/usr/share/lua/5.5/com/webview2.lua",
     "runtime/comexe/usr/share/lua/5.5/com/win32-base.h",
