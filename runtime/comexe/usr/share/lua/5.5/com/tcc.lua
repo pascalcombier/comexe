@@ -37,7 +37,19 @@ local get_symbol      = LibTcc.tcc_get_symbol
 local relocate        = LibTcc.tcc_relocate
 local delete_state    = LibTcc.tcc_delete
 local importcfunction = Ffi.importcfunction
+local getfunction     = Ffi.getfunction
 local NULL            = Ffi.NULL
+
+--------------------------------------------------------------------------------
+-- SETUP MIMALLOC                                                             --
+--------------------------------------------------------------------------------
+
+local ReallocFunction = getfunction("mi_realloc")
+local FreeFunction    = getfunction("mi_free")
+
+if (ReallocFunction and FreeFunction) then
+  LibTcc.tcc_set_allocator(ReallocFunction, FreeFunction)
+end
 
 --------------------------------------------------------------------------------
 -- LOCAL DATA                                                                 --
@@ -74,6 +86,12 @@ local function ValidateMapping (Mapping, FunctionName)
     format("%s: non-empty mapping table expected", FunctionName))
 end
 
+local MIMALLOC_FUNCTIONS = {
+  "mi_malloc",
+  "mi_free",
+  "mi_realloc"
+}
+
 -- Create a TCC state with Lua API
 local function CreateState ()
   -- Create objects
@@ -84,6 +102,13 @@ local function CreateState ()
   -- Import Lua API into NewTccState
   for SymbolName, SymbolAddress in pairs(LibTcc.tcc_get_lualib()) do
     LibTcc.tcc_add_symbol(NewTccState, SymbolName, SymbolAddress)
+  end
+  -- Import mimalloc into NewTccState
+  for Index, FunctionName in ipairs(MIMALLOC_FUNCTIONS) do
+    local SymbolAddress = getfunction(FunctionName)
+    if SymbolAddress then
+      LibTcc.tcc_add_symbol(NewTccState, FunctionName, SymbolAddress)
+    end
   end
   -- Return value
   return NewTccState

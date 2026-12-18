@@ -33,6 +33,7 @@
 #include <string.h>  /* memcpy, strcmp       */
 #include <errno.h>   /* errno constants      */
 #include <fcntl.h>   /* O_CREAT              */
+#include <stdio.h>   /* fprintf              */
 
 #include "tcc.h" /* TCCState internal */
 #undef free      /* set by tcc.h      */
@@ -46,6 +47,40 @@ extern int tcc_main (void *UserData, int argc, char **argv);
 /*============================================================================*/
 
 #define TCC_MIN(a, b) ((a) < (b) ? (a) : (b))
+
+/*============================================================================*/
+/* MEMORY ALLOCATOR                                                           */
+/*============================================================================*/
+
+typedef void *(*AllocatorReallocFunction)(void *Pointer, size_t SizeInBytes);
+typedef void  (*AllocatorFreeFunction)   (void *Pointer);
+
+static AllocatorReallocFunction AllocatorRealloc;
+static AllocatorFreeFunction    AllocatorFree;
+
+/* TCC expects realloc semantics: realloc(pointer, 0) frees the memory and
+ * returns NULL. */
+static void *TCC_MimallocRealloc (void *Pointer, unsigned long SizeInBytes)
+{
+  void *Result;
+
+  if (SizeInBytes == 0)
+  {
+    AllocatorFree(Pointer);
+    Result = NULL;
+  }
+  else
+  {
+    Result = AllocatorRealloc(Pointer, (size_t)SizeInBytes);
+    if (Result == NULL)
+    {
+      fprintf(stderr, "memory allocation failed (%lu bytes)\n", SizeInBytes);
+      exit(1);
+    }
+  }
+
+  return Result;
+}
 
 /*============================================================================*/
 /* UIO REGISTRY REFS (set at module init)                                     */
@@ -234,6 +269,19 @@ int uio_dup (TCCState *TccState, int fd)
 static bool STRING_Equals (const char *String1, const char *String2)
 {
   return (strcmp(String1, String2) == 0);
+}
+
+static int LIBTCC_SetAllocator (lua_State *LuaState)
+{
+  luaL_checktype(LuaState, 1, LUA_TLIGHTUSERDATA);
+  luaL_checktype(LuaState, 2, LUA_TLIGHTUSERDATA);
+
+  AllocatorRealloc = (AllocatorReallocFunction)lua_touserdata(LuaState, 1);
+  AllocatorFree    = (AllocatorFreeFunction)lua_touserdata(LuaState, 2);
+
+  tcc_set_realloc(TCC_MimallocRealloc);
+
+  return 0; /* Number of values returned on the stack */
 }
 
 static int LIBTCC_New (lua_State *LuaState)
@@ -704,6 +752,7 @@ static int LIBTCC_GetLuaLibrary (lua_State *LuaState)
 
 static const struct luaL_Reg TCC_FUNCTIONS[] =
 {
+  { "tcc_set_allocator",   LIBTCC_SetAllocator   },
   { "tcc_new",             LIBTCC_New            },
   { "tcc_delete",          LIBTCC_Delete         },
   { "tcc_set_output_type", LIBTCC_SetOutputType  },
