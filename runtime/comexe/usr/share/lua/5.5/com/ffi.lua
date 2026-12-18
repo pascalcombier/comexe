@@ -989,6 +989,7 @@ local PUBLIC_API = {
   realloc      = libffi.realloc,
   free         = libffi.free,
   memset       = libffi.memset,
+  getfunction  = libffi.getfunction,
   NULL         = libffi.NULL,
   -- C-string helpers
   readstring    = libffi.readstring,

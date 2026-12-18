@@ -87,9 +87,8 @@
 #include <stdio.h> /* stderr */
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h> /* strcmp */
-
+#include <mimalloc.h>
 #include <uv.h>
 
 #include "comexe.h"
@@ -1435,6 +1434,40 @@ static int32_t FFI_Memset (lua_State *LuaState)
   return 0; /* Number of values returned on the stack */
 }
 
+static int FFI_GetFunction (lua_State *LuaState)
+{
+  const char *FunctionName = luaL_checkstring(LuaState, 1);
+  void       *Pointer;
+
+  if (STRING_Equals(FunctionName, "mi_malloc"))
+  {
+    Pointer = (void *)mi_malloc;
+  }
+  else if (STRING_Equals(FunctionName, "mi_free"))
+  {
+    Pointer = (void *)mi_free;
+  }
+  else if (STRING_Equals(FunctionName, "mi_realloc"))
+  {
+    Pointer = (void *)mi_realloc;
+  }
+  else
+  {
+    Pointer = NULL;
+  }
+
+  if (Pointer)
+  {
+    lua_pushlightuserdata(LuaState, Pointer);
+  }
+  else
+  {
+    lua_pushnil(LuaState);
+  }
+
+  return 1; /* Number of values returned on the stack */
+}
+
 /*============================================================================*/
 /* C-STRING HELPERS: NULL-TERMINATED STRINGS                                  */
 /*============================================================================*/
@@ -1552,6 +1585,7 @@ static const struct luaL_Reg FFI_FUNCTIONS[] =
   { "realloc",              FFI_Realloc               },
   { "free",                 FFI_Free                  },
   { "memset",               FFI_Memset                },
+  { "getfunction",          FFI_GetFunction           },
   /* string helpers */
   { "readstring",           FFI_ReadString            },
   { "readstringw",          FFI_ReadStringW           },
