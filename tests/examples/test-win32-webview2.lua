@@ -18,28 +18,29 @@ end
 
 local WindowCount = 1
 
--- WebView event callback
-local function WebViewEventHandler (WebView, UiEvent)
+local function PaneEventHandler (Pane, UiEvent)
   if (UiEvent == "hello") then
     local NewEvent = { type = "alert", text = "Hello from Lua!" }
-    WebView:send(NewEvent)
+    Pane:send(NewEvent)
   elseif (UiEvent == "new") then
     WindowCount = (WindowCount + 1)
-    local Child = webview.new(Html, WebViewEventHandler, WindowCount)
+    local Child = webview.new()
+    Child:addpane(Html, PaneEventHandler, WindowCount)
     Child:show()
   elseif (UiEvent == "ready") then
-    -- Update title (we could have use WebView:send instead of WebView:execute)
-    local Count  = WebView:getuserdata()
+    -- Update title (we could have use Pane:send instead of Pane:execute)
+    local Count  = Pane:getuserdata()
     local JsCode = string.format("document.title = 'WebView2 Hello - %d'", Count)
-    WebView:execute(JsCode)
+    Pane:execute(JsCode)
   elseif (UiEvent == "exit") then
-    WebView:close()
+    Pane:getwindow():close()
   end
 end
 
--- New webview window
-local WebView = webview.new(Html, WebViewEventHandler, WindowCount)
-WebView:show()
+-- New window with its main pane
+local Window = webview.new()
+Window:addpane(Html, PaneEventHandler, WindowCount)
+Window:show()
 
 -- Wait for all the windows to be closed by the user
 webview.runloop()
