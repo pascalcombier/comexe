@@ -2,7 +2,7 @@
 -- INFORMATION                                                                --
 --------------------------------------------------------------------------------
 
--- Microbenchmark
+-- Benchmark
 -- MIT sha2.lua "standard" lib from Egor Skriptunoff
 -- Public Domain sha256.c from Brad Conte, compiled with libtcc
 -- Apache 2.0 mbedtls hashing, compiled AOT with GCC + optimizations
@@ -27,6 +27,7 @@ local max    = math.max
 local TARGET_DURATION_S = 1.0
 local MIN_ROUNDS        = 10
 local MAX_ROUNDS        = 1000000
+local WARMUP_PASSES     = 1
 
 local Timer = Stopwatch.new()
 
@@ -49,7 +50,7 @@ local LuaSha2 = Sha2Chunk()
 --------------------------------------------------------------------------------
 
 -- Load C code and export the SHA-256 streaming API
-local Lib = Tcc.loadresource({ "sha256.c", "sha256-lua.c" },
+local Library = Tcc.loadresource({ "sha256.c", "sha256-lua.c" },
   { "Sha256New", "Sha256Update", "Sha256Final", "Sha256Free" })
 
 --------------------------------------------------------------------------------
@@ -69,16 +70,7 @@ local function Measure (Function, UserData, Rounds)
   return Timer:elapsed()
 end
 
-local function Report (Name, DurationSeconds, UserData, Rounds)
-  local MiB = ((#UserData * Rounds) / (1024 * 1024))
-  print(format("%-8s %2.2fs %8.2f MiB/s %6d rounds",
-               Name,
-               DurationSeconds,
-               (MiB / DurationSeconds),
-               Rounds))
-end
-
-local function Benchmark (Name, Function, UserData)
+local function MeasureThroughput (Function, UserData)
   -- Find how many rounds make the measurement longer than 10 ms
   local Rounds          = 1
   local DurationSeconds = Measure(Function, UserData, Rounds)
@@ -91,7 +83,21 @@ local function Benchmark (Name, Function, UserData)
   local TargetRounds    = Clamp((TARGET_DURATION_S // DurationPerCall), MIN_ROUNDS, MAX_ROUNDS)
   -- Measure benchmark
   local BenchmarkDurationSeconds = Measure(Function, UserData, TargetRounds)
-  Report(Name, BenchmarkDurationSeconds, UserData, TargetRounds)
+  -- Compute MiB per seconds
+  local MiB        = ((#UserData * TargetRounds) / (1024 * 1024))
+  local Throughput = (MiB / BenchmarkDurationSeconds)
+  -- Return value
+  return Throughput
+end
+
+local function Benchmark (Name, Function, UserData)
+  -- Warm up passes
+  for Index = 1, WARMUP_PASSES do
+    MeasureThroughput(Function, UserData)
+  end
+  -- Final pass
+  local Throughput = MeasureThroughput(Function, UserData)
+  print(format("%7s %8.2f MiB/s", Name, Throughput))
 end
 
 --------------------------------------------------------------------------------
@@ -107,10 +113,10 @@ local function MbedtlsSha256 (Data)
 end
 
 local function TccSha256 (Data)
-  local ShaContext = Lib.Sha256New()
-  Lib.Sha256Update(ShaContext, Data)
-  local Digest = Lib.Sha256Final(ShaContext)
-  Lib.Sha256Free(ShaContext)
+  local ShaContext = Library.Sha256New()
+  Library.Sha256Update(ShaContext, Data)
+  local Digest = Library.Sha256Final(ShaContext)
+  Library.Sha256Free(ShaContext)
   return Digest
 end
 
@@ -143,4 +149,4 @@ Benchmark("lua",     LuaSha256,     Data)
 Benchmark("tcc",     TccSha256,     Data)
 Benchmark("mbedtls", MbedtlsSha256, Data)
 
-Tcc.unload(Lib)
+Tcc.unload(Library)
