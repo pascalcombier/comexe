@@ -1469,6 +1469,52 @@ static int FFI_GetFunction (lua_State *LuaState)
 }
 
 /*============================================================================*/
+/* SUPPORT FOR JIT                                                            */
+/*============================================================================*/
+
+static int FFI_VirtualAlloc (lua_State *LuaState)
+{
+  size_t  SizeInBytes = luaL_checkinteger(LuaState, 1);
+  void   *Pointer     = PLAT_VirtualAlloc(SizeInBytes);
+
+  lua_pushlightuserdata(LuaState, Pointer);
+
+  return 1; /* Number of values returned on the stack */
+}
+
+static int FFI_VirtualProtect (lua_State *LuaState)
+{
+  void   *Pointer     = lua_touserdata(LuaState, 1);
+  size_t  SizeInBytes = luaL_checkinteger(LuaState, 2);
+
+  bool Success = PLAT_VirtualProtect(Pointer, SizeInBytes);
+
+  lua_pushboolean(LuaState, Success);
+
+  return 1; /* Number of values returned on the stack */
+}
+
+static int FFI_VirtualFlush (lua_State *LuaState)
+{
+  void   *Pointer     = lua_touserdata(LuaState, 1);
+  size_t  SizeInBytes = luaL_checkinteger(LuaState, 2);
+
+  PLAT_VirtualFlush(Pointer, SizeInBytes);
+
+  return 0; /* Number of values returned on the stack */
+}
+
+static int FFI_VirtualFree (lua_State *LuaState)
+{
+  void   *Pointer     = lua_touserdata(LuaState, 1);
+  size_t  SizeInBytes = luaL_checkinteger(LuaState, 2);
+
+  PLAT_VirtualFree(Pointer, SizeInBytes);
+
+  return 0; /* Number of values returned on the stack */
+}
+
+/*============================================================================*/
 /* C-STRING HELPERS: NULL-TERMINATED STRINGS                                  */
 /*============================================================================*/
 
@@ -1586,6 +1632,11 @@ static const struct luaL_Reg FFI_FUNCTIONS[] =
   { "free",                 FFI_Free                  },
   { "memset",               FFI_Memset                },
   { "getfunction",          FFI_GetFunction           },
+  /* Support for JIT */
+  { "virtualalloc",         FFI_VirtualAlloc          },
+  { "virtualprotect",       FFI_VirtualProtect        },
+  { "virtualflush",         FFI_VirtualFlush          },
+  { "virtualfree",          FFI_VirtualFree           },
   /* string helpers */
   { "readstring",           FFI_ReadString            },
   { "readstringw",          FFI_ReadStringW           },

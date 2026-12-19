@@ -18,7 +18,8 @@
 /* HEADERS */
 /*---------*/
 
-#include <stddef.h> /* size_t  */
+#include <stddef.h>  /* size_t */
+#include <stdbool.h> /* bool   */
 
 #endif
 
@@ -26,8 +27,9 @@
 /* IMPLEMENTATION HEADERS                                                     */
 /*============================================================================*/
 
-#include <stdio.h>  /* fprintf */
-#include <stdlib.h> /* exit    */
+#include <stdio.h>   /* fprintf */
+#include <stdlib.h>  /* exit    */
+#include <stdbool.h> /* bool    */
 #include <mimalloc.h>
 
 #ifdef _WIN32
@@ -37,6 +39,7 @@
 #include <combaseapi.h> /* CoInitializeEx, CoUninitialize */
 #else
 #include <unistd.h>
+#include <sys/mman.h>
 #endif
 
 /*============================================================================*/
@@ -81,6 +84,63 @@ void PLAT_ThreadDeinitialize ()
 {
 #ifdef _WIN32
   CoUninitialize();
+#endif
+}
+
+/*============================================================================*/
+/* SUPPORT FOR JIT                                                            */
+/*============================================================================*/
+
+void *PLAT_VirtualAlloc (size_t SizeInBytes)
+{
+#ifdef _WIN32
+  void *Pointer = VirtualAlloc(NULL,
+                               SizeInBytes,
+                               (MEM_COMMIT | MEM_RESERVE),
+                               PAGE_READWRITE);
+#else
+  void *Pointer = mmap(NULL,
+                       SizeInBytes,
+                       (PROT_READ | PROT_WRITE),
+                       (MAP_PRIVATE | MAP_ANONYMOUS),
+                       -1,
+                       0);
+  if (Pointer == MAP_FAILED)
+  {
+    Pointer = NULL;
+  }
+#endif
+  return Pointer;
+}
+
+bool PLAT_VirtualProtect (void *Pointer, size_t SizeInBytes)
+{
+#ifdef _WIN32
+  DWORD OldProtect; /* VirtualProtect's parameter can't be NULL */
+  bool  Success = (VirtualProtect(Pointer, SizeInBytes, PAGE_EXECUTE_READ, &OldProtect) != 0);
+#else
+  bool Success = (mprotect(Pointer, SizeInBytes, (PROT_READ | PROT_EXEC)) == 0);
+#endif
+  return Success;
+}
+
+void PLAT_VirtualFlush (void *Pointer, size_t SizeInBytes)
+{
+#ifdef _WIN32
+  FlushInstructionCache(GetCurrentProcess(), Pointer, SizeInBytes);
+#else
+  (void)Pointer;     /* unused parameter */
+  (void)SizeInBytes; /* unused parameter */
+#endif
+}
+
+void PLAT_VirtualFree (void *Pointer, size_t SizeInBytes)
+{
+#ifdef _WIN32
+  (void)SizeInBytes; /* unused parameter */
+  VirtualFree(Pointer, 0, MEM_RELEASE);
+#else
+  munmap(Pointer, SizeInBytes);
 #endif
 }
 

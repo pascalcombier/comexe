@@ -991,6 +991,11 @@ local PUBLIC_API = {
   memset       = libffi.memset,
   getfunction  = libffi.getfunction,
   NULL         = libffi.NULL,
+  -- Support for JIT
+  virtualalloc   = libffi.virtualalloc,
+  virtualprotect = libffi.virtualprotect,
+  virtualflush   = libffi.virtualflush,
+  virtualfree    = libffi.virtualfree,
   -- C-string helpers
   readstring    = libffi.readstring,
   readstringw   = libffi.readstringw,

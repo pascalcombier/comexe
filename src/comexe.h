@@ -1,13 +1,17 @@
 #include <stddef.h>
+#include <stdbool.h>
 size_t PLAT_GetPageSizeInBytes();
 int PLAT_IsAtty(int FileDescriptor);
 void PLAT_ThreadInitalize();
 void PLAT_ThreadDeinitialize();
+void *PLAT_VirtualAlloc(size_t SizeInBytes);
+bool PLAT_VirtualProtect(void *Pointer,size_t SizeInBytes);
+void PLAT_VirtualFlush(void *Pointer,size_t SizeInBytes);
+void PLAT_VirtualFree(void *Pointer,size_t SizeInBytes);
 void *PLAT_SafeAlloc0(size_t Count,size_t ObjectSizeInBytes);
 void *PLAT_SafeRealloc(void *Object,size_t ObjectSizeInBytes);
 void PLAT_Free(void *Object);
 char *PLAT_StrDup(const char *String);
-#include <stdbool.h>
 #include <lua.h>
 int luaopen_luv(lua_State *LuaState);
 int luaopen_socket_core(lua_State *LuaState);
