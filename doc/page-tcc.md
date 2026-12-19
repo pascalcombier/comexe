@@ -20,6 +20,7 @@
   * [Hashing](#hashing)
   * [Cleanup](#cleanup)
 * [Performance](#performance)
+* [Going further](#going-further)
 
 # Introduction
 
@@ -267,9 +268,9 @@ Run the benchmark from the repository root:
 
 ```text
 > lua55ce tests\examples\tcc\sha256\test-benchmark-sha256.lua
-lua      0.83s     7.74 MiB/s    588 rounds
-tcc      0.96s    67.31 MiB/s   5882 rounds
-mbedtls  1.01s   260.27 MiB/s  23809 rounds
+    lua     7.68 MiB/s
+    tcc    66.52 MiB/s
+mbedtls   259.76 MiB/s
 ```
 
 | Implementation | Execution              | Source                                                                      | Author                | License                        |
@@ -283,3 +284,31 @@ mbedtls  1.01s   260.27 MiB/s  23809 rounds
 | `lua`          | 8 MiB/s    | 1x     | Pure-Lua SHA-2              |
 | `tcc`          | 67 MiB/s   | 9x     | `sha256.c`, no optimization |
 | `mbedtls`      | 260 MiB/s  | 34x    | compiled with optimizations |
+
+# Going further
+
+A second example applies the same technique to [cJSON](https://github.com/DaveGamble/cJSON):
+
+| File                                                                             | Author      | License | Role                     |
+|----------------------------------------------------------------------------------|-------------|---------|--------------------------|
+| [cJSON.c](https://github.com/DaveGamble/cJSON/blob/master/cJSON.c)               | Dave Gamble | MIT     | JSON parser              |
+| [cJSON.h](https://github.com/DaveGamble/cJSON/blob/master/cJSON.h)               | Dave Gamble | MIT     | JSON interface           |
+| [dkjson.lua](https://dkolf.de/dkjson-lua/)                                       | David Kolf  | MIT     | JSON encoder and decoder |
+| [cjson-lua.c](../tests/examples/tcc/cjson/cjson-lua.c)                           | ComEXE      | MIT     | C binding for cJSON      |
+| [test-benchmark-cjson.lua](../tests/examples/tcc/cjson/test-benchmark-cjson.lua) | ComEXE      | MIT     | Benchmark and validation |
+
+Similar benchmark on JSON:
+
+```text
+> lua55ce tests\examples\tcc\cjson\test-benchmark-cjson.lua
+Lua vs TCC
+  lua encode     7.98 MiB/s
+  tcc encode    13.14 MiB/s
+  lua decode     5.78 MiB/s
+  tcc decode    32.64 MiB/s
+Lua+LPEG vs TCC
+ lpeg encode     8.03 MiB/s
+  tcc encode    12.76 MiB/s
+ lpeg decode    12.56 MiB/s
+  tcc decode    33.55 MiB/s
+```
