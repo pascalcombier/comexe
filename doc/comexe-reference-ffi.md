@@ -37,7 +37,7 @@ ComEXE's [preprocessor](./comexe-reference-preprocessor.md), based on [Facebook 
 
 **[tiny-libc.h](../tests/examples/ffi/tiny-libc.h)**
 
-```
+```c
 void *malloc  (size_t size);
 void  free    (void *ptr);
 int   puts    (const char* str);
@@ -301,8 +301,13 @@ myfunction()
 | `ffi.importfunction(FunctionPointer, ReturnType, ParamType1, ...)` | Function, PrivateContext   | Import a C function into Lua from a pointer.                          |
 | `ffi.importcfunction(FunctionPointer)`                             | Function                   | Import a `lua_CFunction` pointer as a Lua function (used by TCC).     |
 | `ffi.readmemory(Pointer, Offset, Length)`                          | string                     | Read `Length` bytes from a pointer at the given byte `Offset`.        |
+| `ffi.writememory(Pointer, Offset, Bytes)`                          |                            | Write the bytes of a Lua string at `Pointer` + `Offset`.              |
 | `ffi.readstring(Pointer [, Offset])`                               | string                     | Read a null-terminated C string from a pointer.                       |
 | `ffi.readstringw(Pointer [, Offset])`                              | string                     | Read a null-terminated UTF-16 string from a pointer.                  |
+| `ffi.virtualalloc(Size)`                                           | lightuserdata              | Return a virtual memory block, or `ffi.NULL` on failure.              |
+| `ffi.virtualprotect(Pointer, Size)`                                | boolean                    | Make the memory executable.                                           |
+| `ffi.virtualflush(Pointer, Size)`                                  |                            | Flush the instruction cache.                                          |
+| `ffi.virtualfree(Pointer, Size)`                                   |                            | Release a virtual memory block.                                       |
 
 ## Library objects
 
@@ -463,6 +468,7 @@ end
 | `ffi.realloc(Pointer, Size)`      | lightuserdata | Resize an existing allocation. Always returns a valid pointer.                                                                     |
 | `ffi.free(Pointer)`               |               | Release memory allocated by `ffi.malloc` or `ffi.realloc`.                                                                         |
 | `ffi.memset(Pointer, Byte, Size)` |               | Fill `Size` bytes at `Pointer` with `Byte` value.                                                                                  |
+| `ffi.getfunction(Name)`           | lightuserdata | Address of `mi_malloc`, `mi_free` or `mi_realloc`. Returns `nil` otherwise.                                                        |
 | `ffi.stringpointer(String)`       | lightuserdata | Return a pointer to the internal buffer of a Lua string. The pointer is valid as long as the string is referenced on the Lua side. |
 
 ## Memory ownership
