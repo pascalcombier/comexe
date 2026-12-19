@@ -909,12 +909,12 @@ local function PANE_MethodSetBounds (Pane, PaneX, PaneY, PaneWidth, PageHeight)
   ApplyControllerBounds(Pane)
 end
 
-local function PANE_GetHwnd (Pane)
-  return Pane.Hwnd
-end
-
 local function PANE_GetWindow (Pane)
   return Pane.ParentWindow
+end
+
+local function PANE_GetHwnd (Pane)
+  return Pane.Hwnd
 end
 
 local function PANE_MethodSend (WebView, Message)
@@ -1079,13 +1079,6 @@ end
 -- PANES                                                                      --
 --------------------------------------------------------------------------------
 
-local function PANE_MethodClose (Pane)
-  local ParentWindow = Pane.ParentWindow
-  if ParentWindow and (not Pane.Closed) then
-    ParentWindow:removepane(Pane)
-  end
-end
-
 local function PANE_Destroy (Pane)
   -- Validate state
   assert(not Pane.Closed)
@@ -1110,14 +1103,13 @@ local PANE_Metatable = {
   -- METATABLE_UserDefinedMethods
   __index = {
     setbounds   = PANE_MethodSetBounds,
-    gethwnd     = PANE_GetHwnd,
     getwindow   = PANE_GetWindow,
+    gethwnd     = PANE_GetHwnd,
     send        = PANE_MethodSend,
     execute     = PANE_MethodExecute,
     getuserdata = PANE_GetUserdata,
     devtools    = PANE_MethodDevtools,
     screenshot  = PANE_MethodScreenshot,
-    close       = PANE_MethodClose,
   }
 }
 

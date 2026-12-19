@@ -5,30 +5,17 @@
 -- The purpose of webview2-core is to create a COM WebView component
 -- (essentially: a child HWND), those components are named PANE below.
 --
--- The webview2 (this file) implement the window container, we name that
--- SHELL. A shell can have one PANE or multiple PANES. PANES can be added or
--- removed dynamically. The constants MODE_MULTIPLE and MODE_SINGLE refer to
--- that.
+-- The webview2 (this file) implements the window container, we name that
+-- SHELL. A shell can contain multiple PANES: they can be added or removed
+-- dynamically.
 --
--- A small application implemented in JavaScript can simply use MODE_SINGLE, it
--- will have a PANE extending on all the available client area. But if one need
--- to write a small browser-like APP, things start to be more complex. To
--- implement that, one can use MODE_MULTIPLE with a address-bar top-level
--- webview and and a larger expanding main webview. By doing so, the main
--- webview contents can be refreshed while the top-level component remains.
+-- A window with a single PANE will handle PANE size automatically: the PANE
+-- will expand on the whole client. With several PANES, the sizing is the
+-- responsibility of the user (callback window:setonresize).
 --
--- MODE_MULTIPLE give more control, it allows to create and remove PANES
--- dynamically. But it's harder to implement, the sizing of the PANES is the
--- responsability of the user (callback OnSize). The SHELL is closed manually by
--- the user as well.
---
--- In this mode, there is a concept of "main" PANE. The window title will match
--- the DOM document.title of the main pane. By default, the main PANE is the
--- first added PANE. It can be changed with window:setmainpane().
---
--- MODE_SINGLE is simplier to use. The sizing of the PANE is automatic, it take
--- all the available size. If the PANE is closed, the SHELL will be closed
--- automatically. The window title match the DOM document.title.
+-- The window title will match the DOM document.title of the "main" PANE. By
+-- default, the main PANE is the first added PANE. It can be changed with
+-- window:setmainpane().
 --
 --
 -- INIT
@@ -37,18 +24,24 @@
 -- webview.init()
 --
 --
--- MODE_MULTIPLE: WINDOW WITH MULTIPLE PANES (multiple webview in 1 window)
+-- WINDOW WITH MULTIPLE PANES (one window containing multiple webviews)
 --
 -- local Window = webview.new()
 -- local Main   = Window:addpane(MainHtml, OnMainMessage)
 -- local Side   = Window:addpane(SideHtml, OnSideMessage)
 -- Window:show()
 --
+-- Manual work: need to set the layout function and compute the widget position
+-- and size.
 --
--- WINDOW WITH A SINGLE PANE (1 window = 1 webview)
 --
--- local Window = webview.new(Html, OnMessage)
+-- WINDOW WITH A SINGLE PANE (1 window containing a single webview)
+--
+-- local Window = webview.new()
+-- local Pane   = Window:addpane(Html, OnMessage, UserData)
 -- Window:show()
+--
+-- Automatic: pane size is expanding according to window size
 --
 -- webview.runloop()
 -- webview.cleanup()
@@ -70,7 +63,6 @@ local newinstance    = libffi.newinstance
 local newpointer     = libffi.newpointer
 local sizeof         = libffi.sizeof
 local luaref         = runtime.ref
-local noop           = runtime.noop
 local runonce        = event.runonce
 local NULL           = libffi.NULL
 local pointer        = libffi.pointer
@@ -297,10 +289,6 @@ local ClassNamePointer   = stringpointer(ClassNameUtf16)
 luaref(LoadingUtf16)
 luaref(ClassNameUtf16)
 
--- WebView windowing modes
-local MODE_MULTIPLE = "multiple" -- 1 window = multiple panes, manual
-local MODE_SINGLE   = "single"   -- 1 window = 1 pane, some automatic behavior
-
 --------------------------------------------------------------------------------
 -- PRIVATE FUNCTIONS                                                          --
 --------------------------------------------------------------------------------
@@ -422,7 +410,7 @@ local function WindowProcedure (Window, Message, WParam, LParam)
     -- Width and height are the low and high words of LParam
     local Width  = (LParam & 0xFFFF)
     local Height = ((LParam >> 16) & 0xFFFF)
-    Shell.OnSize(Shell, Width, Height)
+    Shell.OnResizeCallback(Shell, Width, Height)
     Result = 0
   elseif (Message == WM_PAINT) then
     if ShellIsLoading(Shell) then
@@ -587,7 +575,7 @@ end
 
 local function PaneFullScreenChanged (Pane, IsFullScreen)
   local ParentWindow = Pane.ParentWindow
-  if ParentWindow and (ParentWindow.MainPane == Pane) then
+  if ParentWindow then
     ParentWindow:setfullscreen(IsFullScreen)
   end
 end
@@ -598,6 +586,71 @@ local function SHELL_MethodShow (Shell)
     ShowWindow(Window, SW_SHOWDEFAULT)
     UpdateWindow(Window) -- Process WM_PAINT
   end
+end
+
+local function SHELL_MethodClose (Shell)
+  local Window = Shell.Window
+  if (Window ~= NULL) then
+    PostMessageW(Window, WM_CLOSE, 0, 0)
+  end
+end
+
+local function SHELL_MethodAddPane (Shell, Content, OnMessage, UserData)
+  -- Retrieve data
+  local Window = Shell.Window
+  -- Validate inputs
+  assert((Window ~= NULL), "shell is closed")
+  -- The new pane is location 0x0 size 0x0, need to call setbounds
+  local NewPane = CoreCreatePane(Shell, Window, Content, OnMessage, UserData, UserDataDirUtf8)
+  -- Save the pane reference
+  Shell.Panes[NewPane] = true
+  Shell.PaneCount      = (Shell.PaneCount + 1)
+  -- The first pane is the main pane: DOM document.title will be mirrored
+  if (not Shell.MainPane) then
+    Shell.MainPane = NewPane
+  end
+  -- Register the callbacks
+  NewPane.TitleChanged      = PaneTitleChanged
+  NewPane.FullScreenChanged = PaneFullScreenChanged
+  -- Perform the initial window layout
+  if (Shell.PaneCount == 1) then
+    local Width, Height = Shell:getclientsize()
+    Shell.OnResizeCallback(Shell, Width, Height)
+  end
+  -- Return value
+  return NewPane
+end
+
+local function SHELL_MethodRemovePane (Shell, Pane)
+  -- Destroy and remove the pane
+  CoreDestroyPane(Pane)
+  RemovePane(Shell, Pane)
+  -- The main pane is removed, need to be reset with SHELL_MethodSetMainPane
+  if (Shell.MainPane == Pane) then
+    Shell.MainPane = nil
+  end
+end
+
+local function SHELL_MethodSetMainPane (Shell, Pane)
+  -- Validate inputs
+  assert(Pane, "pane is required")
+  assert(Shell.Panes[Pane], "pane does not belong to this window")
+  -- The main pane provides the window title
+  Shell.MainPane = Pane
+end
+
+local function SHELL_MethodGetClientSize (Shell)
+  return GetWindowClientSize(Shell.Window)
+end
+
+local function SHELL_MethodOnResize (Shell, Callback)
+  -- Validate inputs
+  assert((type(Callback) == "function"), "callback is required")
+  -- Store the callback
+  Shell.OnResizeCallback = Callback
+  -- Run it immediatly
+  local Width, Height = Shell:getclientsize()
+  Shell.OnResizeCallback(Shell, Width, Height)
 end
 
 local function GetScreenRect (Shell)
@@ -673,94 +726,43 @@ local function SHELL_MethodIsFullscreen (Shell)
   return (Shell.FullscreenState ~= nil)
 end
 
-local function SHELL_MethodGetClientSize (Shell)
-  return GetWindowClientSize(Shell.Window)
-end
-
-local function SHELL_MethodOnSize (Shell, Callback)
-  Shell.OnSize = Callback
-end
-
-local function SHELL_MethodAddPane (Shell, Content, OnMessage, UserData)
-  -- Retrieve data
-  local Window = Shell.Window
-  -- Validate inputs
-  assert((Window ~= NULL), "shell is closed")
-  -- The new pane is location 0x0 size 0x0, need to call setbounds
-  local NewPane = CoreCreatePane(Shell, Window, Content, OnMessage, UserData, UserDataDirUtf8)
-  -- Save the pane reference
-  Shell.Panes[NewPane] = true
-  Shell.PaneCount      = (Shell.PaneCount + 1)
-  -- The first pane is the main pane: DOM document.title will be mirrored
-  if (not Shell.MainPane) then
-    Shell.MainPane = NewPane
-  end
-  -- Register the callbacks
-  NewPane.TitleChanged      = PaneTitleChanged
-  NewPane.FullScreenChanged = PaneFullScreenChanged
-  -- Return value
-  return NewPane
-end
-
-local function SHELL_MethodSetMainPane (Shell, Pane)
-  -- Validate inputs
-  assert(Pane, "pane is required")
-  assert(Shell.Panes[Pane], "pane does not belong to this window")
-  -- The main pane provides the window title
-  Shell.MainPane = Pane
-end
-
-local function SHELL_MethodRemovePane (Shell, Pane)
-  -- Destroy and remove the pane
-  CoreDestroyPane(Pane)
-  RemovePane(Shell, Pane)
-  -- The main pane is removed, need to be reset with SHELL_MethodSetMainPane
-  if (Shell.MainPane == Pane) then
-    Shell.MainPane = nil
-  end
-  -- Automatic window closure for MODE_SINGLE
-  if (Shell.PaneCount == 0) and (Shell.Mode == MODE_SINGLE) then
-    Shell:close()
-  end
-end
-
 local function SHELL_GetHwnd (Shell)
   return Shell.Window
-end
-
-local function SHELL_MethodClose (Shell)
-  local Window = Shell.Window
-  if (Window ~= NULL) then
-    PostMessageW(Window, WM_CLOSE, 0, 0)
-  end
 end
 
 local SHELL_Metatable = {
   -- METATABLE_UserDefinedMethods
   __index = {
     show          = SHELL_MethodShow,
+    close         = SHELL_MethodClose,
+    addpane       = SHELL_MethodAddPane,
+    removepane    = SHELL_MethodRemovePane,
+    setmainpane   = SHELL_MethodSetMainPane,
+    getclientsize = SHELL_MethodGetClientSize,
+    setonresize   = SHELL_MethodOnResize,
     setfullscreen = SHELL_MethodSetFullscreen,
     isfullscreen  = SHELL_MethodIsFullscreen,
-    getclientsize = SHELL_MethodGetClientSize,
-    onsize        = SHELL_MethodOnSize,
-    addpane       = SHELL_MethodAddPane,
-    setmainpane   = SHELL_MethodSetMainPane,
-    removepane    = SHELL_MethodRemovePane,
     gethwnd       = SHELL_GetHwnd,
-    close         = SHELL_MethodClose,
   }
 }
 
-local function SHELL_NewEmpty ()
+local function SHELL_DefaultOnResizeCallback (Shell, Width, Height)
+  -- A window with a single pane fills the client area automatically
+  if (Shell.PaneCount == 1) then
+    local Pane = next(Shell.Panes)
+    Pane:setbounds(0, 0, Width, Height)
+  end
+end
+
+local function SHELL_New ()
   -- Create a window without any pane
   local Window = CreateNativeWindow()
   assert((Window ~= NULL), "shell window creation failed, webview.init() must be called first")
   local NewShell = {
-    Window    = Window,
-    Panes     = {},
-    PaneCount = 0,
-    OnSize    = noop,
-    Mode      = MODE_MULTIPLE,
+    Window           = Window,
+    Panes            = {},
+    PaneCount        = 0,
+    OnResizeCallback = SHELL_DefaultOnResizeCallback,
   }
   -- Register the window for global WindowProcedure
   ShellByHwnd[Window] = NewShell
@@ -795,41 +797,6 @@ local function RunLoop ()
   end
   -- Return value
   return ReturnValue
-end
-
---------------------------------------------------------------------------------
--- CONVENIENT SINGLE_MODE                                                     --
---------------------------------------------------------------------------------
-
-local function SHELL_NewPage (Content, OnMessage, UserData)
-  -- Validate inputs
-  assert((type(Content)   == "string"),   "content is required")
-  assert((type(OnMessage) == "function"), "onmessage handler is required")
-  -- Create the window and its pane
-  local NewShell = SHELL_NewEmpty()
-  local Pane     = NewShell:addpane(Content, OnMessage, UserData)
-  -- Keep the pane on the client area
-  local function Layout ()
-    local Width, Height = NewShell:getclientsize()
-    Pane:setbounds(0, 0, Width, Height)
-  end
-  NewShell:onsize(Layout)
-  Layout()
-  -- Set the mode
-  NewShell.Mode = MODE_SINGLE
-  -- Return value
-  return NewShell
-end
-
--- Public constructors: MODE_MULTIPLE or MODE_SINGLE
-local function SHELL_New (Content, OnMessage, UserData)
-  local NewShell
-  if Content then
-    NewShell = SHELL_NewPage(Content, OnMessage, UserData)
-  else
-    NewShell = SHELL_NewEmpty()
-  end
-  return NewShell
 end
 
 --------------------------------------------------------------------------------
