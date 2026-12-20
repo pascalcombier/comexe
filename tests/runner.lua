@@ -32,9 +32,10 @@ local splitcommandline = Runtime.splitcommandline
 local listfiles        = Runtime.listfiles
 local newpathname      = Runtime.newpathname
 
-local OS     = getparam("OS")
-local LuaExe = getparam("LUA-EXE")
-local FAST   = (arg[1] == "--fast")
+local OS      = getparam("OS")
+local LuaExe  = getparam("LUA-EXE")
+local RootDir = getparam("ROOT-DIR")
+local FAST    = (arg[1] == "--fast")
 
 --------------------------------------------------------------------------------
 -- REWORKED FROM RUNTIME_ExecuteCommand                                       --
@@ -101,10 +102,9 @@ end
 -- TEST RUNNER                                                                --
 --------------------------------------------------------------------------------
 
-local function ProcessTest (Filename)
-  local Path     = newpathname(Filename)
-  local DirName  = Path:getdirectory()
-  local TestName = Path:getname()
+local function ProcessTest (Pathname)
+  local DirName  = Pathname:getdirectory()
+  local TestName = Pathname:getname()
   local Command  = format([[%s]], TestName)
   local Options  = { cwd = DirName }
   local ExitCode, ExitReason = ExecuteCommandVariant(LuaExe, Command, Options)
@@ -131,8 +131,8 @@ local function FindAndExecuteTestFiles ()
   -- Find callback
   local function FindAndExecute (FullPath, Filetype)
     if (Filetype == "file") then
-      local Path = newpathname(FullPath)
-      local Name, Basename, Extension = Path:getname()
+      local Pathname = newpathname(FullPath)
+      local Name, Basename, Extension = Pathname:getname()
       -- Check if file is a test
       if hasprefix(Name, "test-") and (Extension == "lua")
         and (not ShouldSkipTest(FullPath))
@@ -147,7 +147,7 @@ local function FindAndExecuteTestFiles ()
         else
           print("PROCESS", FullPath)
           TestTimer:start()
-          local Success, Command = ProcessTest(FullPath)
+          local Success, Command = ProcessTest(Pathname)
           TestTimer:stop()
           local ElapsedTime = TestTimer:elapsed()
           TestTimer:reset()
@@ -169,8 +169,7 @@ local function FindAndExecuteTestFiles ()
     end
   end
   -- Start the find command
-  local TestDirectory = getparam("ROOT-DIR")
-  listfiles(TestDirectory, FindAndExecute)
+  listfiles(RootDir, FindAndExecute)
   -- Return result
   return TestResults
 end
@@ -201,6 +200,13 @@ for Index, Result in ipairs(Results) do
 end
 
 print(format("%d/%d PASS (%8.4f seconds)", Success, Count, ElapsedTimeSec))
+
+print("== STARTUP MEASUREMENT ==")
+
+local StartupFile = newpathname(RootDir, "measure-startup-time.lua")
+
+local StartupSuccess, StartupCommand = ProcessTest(StartupFile)
+assert(StartupSuccess)
 
 if ((Success + Skipped) < Count) then
   os.exit(1)
