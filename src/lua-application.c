@@ -873,6 +873,24 @@ static int luaopen_events (lua_State *LuaState)
 }
 
 /*============================================================================*/
+/* BOOT PERFORMANCE MEASUREMENT                                               */
+/*============================================================================*/
+
+/* Captured at the earliest point of LUA_CreateApplication */
+static uint64_t APP_StartupHrtime;
+
+/* Support to evaluate ComEXE boot performance */
+static int LUA_GetElapsedMs (lua_State *LuaState)
+{
+  uint64_t   ElapsedNs = (uv_hrtime() - APP_StartupHrtime);
+  lua_Number ElapsedMs = ((lua_Number)ElapsedNs / 1000000.0);
+
+  lua_pushnumber(LuaState, ElapsedMs);
+
+  return 1; /* Number of values returned on the stack */
+}
+
+/*============================================================================*/
 /* RUNTIME API                                                                */
 /*============================================================================*/
 
@@ -1009,6 +1027,7 @@ static int LUA_Unref (lua_State *LuaState)
 
 static const struct luaL_Reg COMRUNTIME_FUNCTIONS[] = 
 {
+  { "getelapsedms",           LUA_GetElapsedMs           },
   { "getloaderconfiguration", LUA_GetLoaderConfiguration },
   { "setloaderconfiguration", LUA_SetLoaderConfiguration },
   { "setwarningfunction",     LUA_SetWarningFunction     },
@@ -1446,7 +1465,13 @@ static uint8_t *APP_LoadEmbeddedFile (struct LUA_Application *Application,
 
 extern struct LUA_Application *LUA_CreateApplication (size_t Argc, const char **Argv)
 {
-  struct LUA_Application *NewApplication = PLAT_SafeAlloc0(1, sizeof(struct LUA_Application));
+  struct LUA_Application *NewApplication;
+
+  /* Record the startup time */
+  APP_StartupHrtime = uv_hrtime();
+  
+  /* Allocate application context */
+  NewApplication = PLAT_SafeAlloc0(1, sizeof(struct LUA_Application));
 
   /* Store arguments for future instance creation */
   NewApplication->Argc = Argc;
