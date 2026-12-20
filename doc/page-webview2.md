@@ -23,7 +23,7 @@
 
 This guide shows how to build a **Windows GUI** using the [WebView2 interface](./comexe-reference-webview2.md). The `com.webview2` module is Windows-only. To work properly, `WebView2Loader.dll` must be next to the executable or in `PATH`. The module can be used to develop GUI applications with modern web libraries like [React](https://react.dev) and [Vue](https://vuejs.org/).
 
-For simplicity, this example uses a single self-contained `test-win32-webview2.html` containing all the necessary HTML/CSS/JavaScript code. The WebView can also load a page from a local HTTP server by passing the server URL instead of an HTML string.
+For simplicity, this example uses a single self-contained `test-win32-webview2.html` containing all the necessary HTML/CSS/JavaScript code. The page can also be loaded from a local HTTP server by passing its URL instead of the HTML string.
 
 ![WebView2 screenshot](test-webview2-screenshot.png)
 
@@ -135,7 +135,7 @@ local win32   = require("com.win32")
 -- Read the HTML code from file (dev) or from executable (production)
 local Html = Runtime.loadresource("test-win32-webview2.html")
 if (not Html) then
-  win32.messagebox(nil, "Failed to load HTML", "Application Error", "OK", "ERROR")
+  win32.messagebox(nil, "Failed to load test-win32-webview2.html", "Application Error", "OK", "ERROR")
   os.exit(1)
 end
 ```
@@ -165,37 +165,42 @@ Complex projects can use JavaScript objects instead of strings to carry more inf
 
 ## Receiving events
 
-The WebView is created with the event handler `WebViewEventHandler`. `WindowCount` is stored in the WebView's `UserData`, retrievable later with `WebView:getuserdata()`.
+Create a window and add a pane:
 
 ```
-local WebView = webview.new(Html, WebViewEventHandler, WindowCount)
+local Window = webview.new()
+Window:addpane(Html, PaneEventHandler, WindowCount)
+Window:show()
 ```
+
+A window can host multiple WebView2 objects, called panes. If the window has one pane, that pane fills the client area automatically. With several panes, the user provides a layout function and calls `Pane:setbounds` manually. `WindowCount` is stored in the pane's `UserData`, retrievable later with `Pane:getuserdata()`.
 
 The event handler is a function with two parameters:
 
 | Parameter | Description                                                                                |
 |-----------|--------------------------------------------------------------------------------------------|
-| `WebView` | The WebView that received the event                                                        |
+| `Pane`    | The pane that received the event                                                           |
 | `UiEvent` | The event, decoded into a Lua value with the [dkjson library](https://dkolf.de/dkjson-lua) |
 
 ```lua
 local WindowCount = 1
 
-local function WebViewEventHandler (WebView, UiEvent)
+local function PaneEventHandler (Pane, UiEvent)
   if (UiEvent == "hello") then
     local NewEvent = { type = "alert", text = "Hello from Lua!" }
-    WebView:send(NewEvent)
+    Pane:send(NewEvent)
   elseif (UiEvent == "new") then
     WindowCount = (WindowCount + 1)
-    local Child = webview.new(Html, WebViewEventHandler, WindowCount)
+    local Child = webview.new()
+    Child:addpane(Html, PaneEventHandler, WindowCount)
     Child:show()
   elseif (UiEvent == "ready") then
-    -- Update title (we could have use WebView:send instead of WebView:execute)
-    local Count  = WebView:getuserdata()
+    -- Update title (we could have use Pane:send instead of Pane:execute)
+    local Count  = Pane:getuserdata()
     local JsCode = string.format("document.title = 'WebView2 Hello - %d'", Count)
-    WebView:execute(JsCode)
+    Pane:execute(JsCode)
   elseif (UiEvent == "exit") then
-    WebView:close()
+    Pane:getwindow():close()
   end
 end
 ```
@@ -215,10 +220,10 @@ local NewEvent = {
 
 ## Sending events
 
-`WebView:send` serializes the value to JSON and posts it to the page:
+`Pane:send` serializes the value to JSON and posts it to the page:
 
 ```
-WebView:send(NewEvent)
+Pane:send(NewEvent)
 ```
 
 ## Receiving events
@@ -244,8 +249,9 @@ The event values are retrieved from the `Event.data` object:
 The blocking function `runloop` runs the event loop and returns when the last window is closed:
 
 ```lua
-local WebView = webview.new(Html, WebViewEventHandler, WindowCount)
-WebView:show()
+local Window = webview.new()
+Window:addpane(Html, PaneEventHandler, WindowCount)
+Window:show()
 
 -- Wait for all the windows to be closed by the user
 webview.runloop()
@@ -260,7 +266,8 @@ The `"new"` event creates an additional window:
 ```
 elseif (UiEvent == "new") then
   WindowCount = (WindowCount + 1)
-  local Child = webview.new(Html, WebViewEventHandler, WindowCount)
+  local Child = webview.new()
+  Child:addpane(Html, PaneEventHandler, WindowCount)
   Child:show()
 ```
 
@@ -268,17 +275,17 @@ The `"ready"` event updates the window title:
 
 ```
 elseif (UiEvent == "ready") then
-  -- Update title (we could have use WebView:send instead of WebView:execute)
-  local Count  = WebView:getuserdata()
+  -- Update title (we could have use Pane:send instead of Pane:execute)
+  local Count  = Pane:getuserdata()
   local JsCode = string.format("document.title = 'WebView2 Hello - %d'", Count)
-  WebView:execute(JsCode)
+  Pane:execute(JsCode)
 ```
 
 The `"exit"` event closes the window:
 
 ```
 elseif (UiEvent == "exit") then
-  WebView:close()
+  Pane:getwindow():close()
 end
 ```
 
