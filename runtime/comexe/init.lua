@@ -5,9 +5,7 @@
 -- NOTE
 --
 -- This file is the first Lua file loaded by the C engine for each thread. It
--- basically setup the searchers/loaders function. That's why it cannot
--- require() other files from the embeded ZIP. This is why the buffer NewBuffer
--- is not implemented in its own buffer.lua but here.
+-- setup the package searchers and loader functions.
 --
 -- STANDARD LUA REQUIRE BEHAVIOUR
 --
@@ -131,9 +129,8 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime   = require("com.raw.runtime")
-local RawBuffer = require("com.raw.buffer")
-local uv        = require("luv")
+local Runtime = require("com.raw.runtime")
+local uv      = require("luv")
 
 local format             = string.format
 local find               = string.find
@@ -142,10 +139,7 @@ local match              = string.match
 local gmatch             = string.gmatch
 local gsub               = string.gsub
 local append             = table.insert
-local remove             = table.remove
 local concat             = table.concat
-local min                = math.min
-local max                = math.max
 local searchpath         = package.searchpath
 local LoadZipEntry       = Runtime.zipload
 local getloaderconfig    = Runtime.getloaderconfiguration
@@ -155,51 +149,15 @@ local UvCurrentDirectory = uv.cwd
 local fs_open            = uv.fs_open
 local fs_fstat           = uv.fs_fstat
 local fs_read            = uv.fs_read
-local fs_write           = uv.fs_write
-local fs_lseek           = uv.fs_lseek
 local fs_close           = uv.fs_close
-local fs_dup             = uv.fs_dup
-
--- Standard errno constants for error handling
-local ENOENT =  2 -- No such file or directory
-local EIO    =  5 -- I/O error
-local EBADF  =  9 -- Bad file descriptor
-local EACCES = 13 -- Permission denied
-local ESPIPE = 29 -- Illegal seek
-
--- Error number to name lookup table
-local STDIO_ERROR_NAMES = {
-  [ENOENT] = "ENOENT",
-  [EIO]    = "EIO",
-  [EBADF]  = "EBADF",
-  [EACCES] = "EACCES",
-  [ESPIPE] = "ESPIPE"
-}
-
--- This prefix allow TCC to find system headers, libraries, object files
--- But not program-specific C files or header
--- Prefix must match TCC CONFIG_SYSROOT defined at build time
-local COMEXE_RUNTIME_PREFIX = "COMRAD-RUNTIME-V2/"
-
--- This prefix allows TCC to find C files and files #included in C files
--- Support tcc.lua to find C source with from tcc.loadresource()
--- Must match tcc.lua:RESOURCE_PREFIX. UIO redirects COMEXE-RESOURCE/dir/foo.c
--- to the resource dir/foo.c through loadresource().
-local COMEXE_RESOURCE_PREFIX = "COMEXE-RESOURCE/"
 
 -- We need to keep a reference to original arg for INIT_GetArgs. This file will
 -- override global arg to make command line parsing compatible between
 -- MODE-STANDALONE and MODE-INTERPRETER: we adopt Lua "Standalone Mode" rules.
 local INIT_Arg = arg
 
--- Mode rw-rw-rw-
-local INIT_WRITE_MODE = tonumber("644", 8)
-
--- Mode rw------- (UIO)
-local INIT_DEFAULT_MODE = tonumber("600", 8)
-
 --------------------------------------------------------------------------------
--- RUNTIME FUNCTIONS                                                          --
+-- EARLY RUNTIME FUNCTIONS                                                    --
 --------------------------------------------------------------------------------
 
 -- Those functions should typically be implemented in com.runtime but since the
@@ -207,10 +165,6 @@ local INIT_DEFAULT_MODE = tonumber("600", 8)
 
 local function STRING_HasPrefix (String, Prefix)
   return (find(String, Prefix, 1, true) == 1)
-end
-
-local function STRING_Contains (String, Substring)
-  return find(String, Substring, 1, true)
 end
 
 local function STRING_RemovePrefix (String, Prefix)
@@ -266,930 +220,70 @@ local function INIT_ReadFile (Filename, OutputType)
   return Result, ErrorString
 end
 
--- Unlike os.open, INIT_WriteFile supports UTF-8 named files on Windows
--- On new file creation, Mode or INIT_WRITE_MODE will be used
--- On overwriting file
---    POSIX: the previous Mode will be preserved 
---  Windows: requested Mode
-local function INIT_WriteFile (Filename, Data, OptionalMode)
-  -- local data
-  local Success
-  local ErrorString
-  -- Handle defaults
-  local FileMode = (OptionalMode or INIT_WRITE_MODE)
-  -- libuv is always binary mode. create if not exists, overwrite contents if exists
-  local fd = fs_open(Filename, "w", FileMode)
-  if fd then
-    -- A single write can store less than the whole buffer, so loop until done:
-    -- Success stays nil until the buffer is written or a failure is recorded
-    local Offset      = 0
-    local SizeInBytes = #Data
-    while (Success == nil) and (Offset < SizeInBytes) do
-      local Chunk = Data
-      -- In case the first write call actually didn't wrote all the needed bytes
-      -- We go with an unefficient Data:sub loop
-      if (Offset > 0) then
-        Chunk = sub(Data, (Offset + 1))
-      end
-      local BytesWritten, WriteErrorString = fs_write(fd, Chunk, Offset)
-      if (BytesWritten == nil) or (BytesWritten == 0) then
-        ErrorString = WriteErrorString
-        Success     = false
-      else
-        Offset = (Offset + BytesWritten)
-      end
-    end
-    if (Success == nil) then
-      Success = Offset
-    end
-    fs_close(fd)
-  else
-    ErrorString = format("Failed to open file for writing: %s", Filename)
-    Success     = false
-  end
-  -- Return value
-  return Success, ErrorString
-end
-
 --------------------------------------------------------------------------------
--- PATHNAME COMPATIBILITY COMPONENT                                           --
+-- PATHNAME HELPERS                                                           --
 --------------------------------------------------------------------------------
-
--- This was initially implementated in com/pathname.lua but we actually need
--- part of the implementation in init.lua, so we moved it here.
 
 local PATH_NativeSeparator   = sub(package.config, 1, 1)
 local PATH_InternalSeparator = "/"
 
-local PATH_TARGET_SEPARATORS = {
-  native   = PATH_NativeSeparator,
-  internal = PATH_InternalSeparator,
-  linux    = PATH_InternalSeparator,
-  windows  = "\\",
-}
-
-local function PATH_TargetSeparator (OptionalTarget)
-  -- Handle defaults
-  local Target = (OptionalTarget or "native")
-  -- Retrieve separator
-  local Separator = PATH_TARGET_SEPARATORS[Target]
-  -- Validate
-  assert(Separator, format("unknown pathname target: %q", OptionalTarget))
-  -- Return value
-  return Separator
-end
-
 local INIT_ARCH = "x86_64" -- Only support that for now
 local INIT_OS
-local PATH_InternalPathname
-local PATH_NativePathname
+
+-- Pathname features:
+-- Detect absolute path
+-- Get directory of script/exe
+-- Convert the internal search path template (COMEXE_FS_PATH_Table)
+local PATH_IsAbsolute
+local PATH_GetDirectory
+local PATH_ToNative
 
 if (PATH_NativeSeparator == "/") then
-  local function IdentityFunction (Pathname)
+  INIT_OS = "linux"
+  PATH_IsAbsolute = function (Pathname)
+    return (find(Pathname, "/", 1, true) == 1)
+  end
+  -- Can return nil
+  PATH_GetDirectory = function (Pathname)
+    -- Find xxx/yyy/zzz/filename, keep xxx/yyy/zzz drop filename
+    local Directory = match(Pathname, "^(.*)/[^/]*$")
+    -- Directory "" means we matched "/filename"
+    if (Directory == "") then
+      Directory = "/"
+    end
+    return Directory
+  end
+  PATH_ToNative = function (Pathname)
     return Pathname
   end
-  INIT_OS               = "linux"
-  PATH_InternalPathname = IdentityFunction
-  PATH_NativePathname   = IdentityFunction
 else
-  INIT_OS               = "windows"
-  PATH_InternalPathname = function (Pathname)
-    return gsub(Pathname, PATH_NativeSeparator, PATH_InternalSeparator)
+  INIT_OS = "windows"
+  PATH_IsAbsolute = function (Pathname)
+    -- Path starting with \ are relative to the current drive root
+    -- Windows also support "/" (so \Windows and /Windows are the same thing)
+    -- Drive letter followed by a separator
+    return ((find(Pathname, "\\", 1, true) == 1)
+      or (find(Pathname, "/", 1, true) == 1)
+      or (match(Pathname, "^[A-Za-z]:[/\\]") ~= nil))
   end
-  PATH_NativePathname = function (Pathname)
+  -- Can return nil
+  PATH_GetDirectory = function (Pathname)
+    -- Essentially the same as Linux but supporting \ as well
+    -- Find xxx\yyy\zzz\filename, keep xxx\yyy\zzz drop filename
+    local Directory = match(Pathname, "^(.*)[/\\][^/\\]*$")
+    -- Directory "" means we matched "\filename"
+    if (Directory == "") then
+      Directory = PATH_NativeSeparator
+    -- Drive root without separator like "C:" or "D:"
+    elseif (Directory and (match(Directory, "^[A-Za-z]:$"))) then
+      Directory = format("%s%s", Directory, PATH_NativeSeparator)
+    end
+    return Directory
+  end
+  PATH_ToNative = function (Pathname)
     return gsub(Pathname, PATH_InternalSeparator, PATH_NativeSeparator)
   end
 end
-
-local INIT_BinarySuffix = format("-%s-%s.bin", INIT_ARCH, INIT_OS)
-
-local PATH_ROOT = { "ROOT" }
-
--- Windows DRIVE C: D: E: etc
-local function PATH_MakeDrive (DriveLetter)
-  local Result = { "DRIVE", DriveLetter }
-  return Result
-end
-
--- Windows UNC
-local function PATH_MakeUNC (Server, Share)
-  local Result = { "UNC", Server, Share }
-  return Result
-end
-
--- Either PATH_ROOT or {"DRIVE", Letter} or {"UNC", Server, Share}
-local function PATH_IsSpecial (Element)
-  local Result = (type(Element) == "table")
-  return Result
-end
-
--- Note: cross-platform UNC support (e.g. //server/share)
--- This might be an issue on Linux, "//home/user/file" will not reolve to
--- "/home/user/file" but to "//home/user/file"
---
--- Based on pathnames created by internalpathname
--- Split path into parts and detect root/drive
-local function PATH_SplitPathString (Pathname)
-  -- local data
-  local Elements     = {}
-  local InternalPath = Pathname
-  local IsAbsolute   = false
-  local DriveLetter  = match(InternalPath, "^([A-Za-z]):")
-  -- Parse
-  if DriveLetter then
-    -- Perform 2 things after Windows drive letter is found:
-    -- remove the "C:"
-    -- Remove all the slashes immediatly after C://///////directory
-    InternalPath = gsub(InternalPath, "^%a:/*", "")
-    -- Save the drive
-    append(Elements, PATH_MakeDrive(DriveLetter))
-    IsAbsolute = true
-  elseif STRING_HasPrefix(InternalPath, "//") then
-    local Server, Share, Remaining = match(InternalPath, "^//+([^/]+)/+([^/]+)(.*)")
-    if (Server and Share) then
-      append(Elements, PATH_MakeUNC(Server, Share))
-      InternalPath = gsub(Remaining, "^/*", "")
-      IsAbsolute   = true
-    else
-      -- Fallback if malformed UNC
-      if STRING_HasPrefix(InternalPath, "/") then
-        -- Remove multiple leading slashes like ///////directory
-        InternalPath = gsub(InternalPath, "^/+", "")
-        -- Save the root
-        append(Elements, PATH_ROOT)
-        IsAbsolute = true
-      end
-    end
-  else
-    -- No drive letter: check for a Linux absolute path "/"
-    if STRING_HasPrefix(InternalPath, "/") then
-      -- Remove multiple leading slashes like ///////directory
-      InternalPath = gsub(InternalPath, "^/+", "")
-      -- Save the root
-      append(Elements, PATH_ROOT)
-      IsAbsolute = true
-    end
-  end
-  -- At this point, InternalPath has no drive and no leading slash
-  for Part in gmatch(InternalPath, "[^/]+") do
-    if (Part ~= ".") then
-      append(Elements, Part)
-    end
-  end
-  -- Return values
-  return Elements, IsAbsolute
-end
-
--- Simpify elements by processing ".."
-local function PATH_ResolveElements (Elements, IsAbsolute)
-  -- local data
-  local Relative = (not IsAbsolute)
-  local Resolved = {}
-  -- Process elements
-  for Index = 1, #Elements do
-    local Element = Elements[Index]
-    if (Element == "..") then
-      local LastIndex   = #Resolved
-      local LastElement = Resolved[LastIndex]
-      -- Avoid case { "..", "..", "DIR" }
-      local HasRoot      = (type(LastElement) == "table")
-      local HasRemovable = (LastElement and (not HasRoot) and (LastElement ~= ".."))
-      if HasRemovable then
-        remove(Resolved, LastIndex)
-      else
-        if Relative then
-          append(Resolved, "..")
-        -- else we are in the case where
-        -- Absolute + not removable: just ignore ".."
-        end
-      end
-    else
-      append(Resolved, Element)
-    end
-  end
-  -- Return value
-  return Resolved
-end
-
---------------------------------------------------------------------------------
--- PATH HELPERS                                                                --
---------------------------------------------------------------------------------
-
-local function PATH_AppendSpecialElements (Parts, Element)
-  if (Element[1] == "ROOT") then
-    -- Tricky: by adding "", concat will see { "", "dir" } and will insert a "/"
-    -- between "" and "dir", making it "/dir" (and not "//dir" if we used { "/",
-    -- "dir" })
-    append(Parts, "")
-  elseif (Element[1] == "UNC") then
-    -- UNC: //Server/Share
-    append(Parts, "") -- Same trick as above for ROOT: add a /
-    append(Parts, "") -- Same trick as above for ROOT: add a /
-    append(Parts, Element[2])
-    append(Parts, Element[3])
-  else
-    local DriveLetter = Element[2]
-    append(Parts, format("%s:", DriveLetter))
-  end
-end
-
-local function PATH_BuildStringFromElements (Elements, StartIndex, EndIndex, Separator)
-  -- local data
-  local Parts        = {}
-  local FirstElement = Elements[1]
-  -- Handle ROOT
-  local ActualStartIndex
-  if (StartIndex == 1) and PATH_IsSpecial(FirstElement) then
-    PATH_AppendSpecialElements(Parts, FirstElement)
-    -- Skip the first element as already handled
-    ActualStartIndex = 2
-  else
-    ActualStartIndex = StartIndex
-  end
-  -- Collect the remaining parts
-  for Index = ActualStartIndex, EndIndex do
-    local Element = Elements[Index]
-    append(Parts, Element)
-  end
-  -- Join parts
-  local Result
-  if (#Parts == 1) then
-    if (StartIndex == 1) and PATH_IsSpecial(FirstElement) then
-      if (FirstElement[1] == "ROOT") then
-        Result = Separator
-      else
-        -- Special case to make "C:" become "C:/"
-        Result = format("%s%s", Parts[1], Separator)
-      end
-    else
-      Result = Parts[1]
-    end
-  else
-    Result = concat(Parts, Separator)
-  end
-  -- Return result
-  return Result
-end
-
---------------------------------------------------------------------------------
--- PATHNAME METHODS                                                           --
---------------------------------------------------------------------------------
-
--- Pre-declaration
-local PATH_Metatable
-
-local function PATH_MethodConvert (Pathname, OptionalTarget)
-  -- Retrieve data
-  local Separator  = PATH_TargetSeparator(OptionalTarget)
-  local Elements   = Pathname
-  local StartIndex = 1
-  local EndIndex   = #Elements
-  -- Build result
-  local Result
-  if (EndIndex == 0) then
-    Result = "."
-  else
-    Result = PATH_BuildStringFromElements(Elements, StartIndex, EndIndex, Separator)
-  end
-  return Result
-end
-
-local function PATH_MethodGetDirectory (Pathname, OptionalTarget)
-  -- Retrieve data
-  local Separator  = PATH_TargetSeparator(OptionalTarget)
-  local Elements   = Pathname
-  local StartIndex = 1
-  local EndIndex   = (#Elements - 1)
-  -- Build result
-  local Result = PATH_BuildStringFromElements(Elements, StartIndex, EndIndex, Separator)
-  return Result
-end
-
--- parent() and child() return pathname to allow chaining
-local function PATH_MethodParent (Pathname)
-  -- Retrieve data
-  local Elements     = Pathname
-  local LastIndex    = #Elements
-  local LastElement  = Elements[LastIndex]
-  local FirstElement = Elements[1]
-  -- Determine if path is relative or absolute
-  local IsAbsolute = PATH_IsSpecial(FirstElement)
-  -- Process
-  if IsAbsolute then
-    -- Absolute: can't go above root/drive
-    -- Because if we put ".." it means relative, which is dangerous
-    if (LastIndex >= 1) and (type(LastElement) == "string") then
-      remove(Elements, LastIndex)
-    end
-  else
-    -- Relative: empty path or already at ".." means we append another ".."
-    if (LastIndex == 0) or (LastElement == "..") then
-      append(Elements, "..")
-    else
-      -- Something like "dir/file" becomes "dir"
-      remove(Elements, LastIndex)
-    end
-  end
-  -- Return value and allow chaining
-  return Pathname
-end
-
--- parent() and child() return pathname to allow chaining
-local function PATH_MethodChild (Pathname, Name)
-  -- Retrieve data
-  local Elements = Pathname
-  -- Append
-  append(Elements, Name)
-  -- Return value and allow chaining
-  return Pathname
-end
-
--- setname() replaces the last element, return pathname to allow chaining
-local function PATH_MethodSetName (Pathname, Name)
-  -- local data
-  local Elements    = Pathname
-  local LastIndex   = #Elements
-  -- Replace the last element
-  if (LastIndex >= 1) then
-    Elements[LastIndex] = Name
-  else
-    -- Empty path: equivalent to "." so we add the name
-    append(Elements, Name)
-  end
-  -- Return value and allow chaining
-  return Pathname
-end
-
-local function PATH_MethodRemoveElement (Pathname, StartIndex, EndIndex)
-  -- Remove one or multiple elements
-  local LastIndex = (EndIndex or StartIndex)
-  local Index     = StartIndex
-  while (Index <= LastIndex) do
-    remove(Pathname, StartIndex)
-    Index = (Index + 1)
-  end
-  -- Return value and allow chaining
-  return Pathname
-end
-
-local function PATH_MethodGetName (Pathname)
-  -- Retrieve data
-  local Elements    = Pathname
-  local LastIndex   = #Elements
-  local LastElement = Elements[LastIndex]
-  local Name
-  -- Handle root
-  if PATH_IsSpecial(LastElement) then
-    if (LastElement[1] == "UNC") then
-      Name = format("%s/%s", LastElement[2], LastElement[3])
-    else
-      Name = LastElement[2] -- drive letter or nil for Linux's root
-    end
-  else
-    Name = LastElement
-  end
-  -- Extract basename and extension
-  local Basename
-  local Extension
-  if Name then
-    Basename  = (match(Name, "^(.+)%.[^%.]+$") or Name)
-    Extension = match(Name, "^.+(%.[^%.]+)$")
-    if Extension then
-      Extension = sub(Extension, 2) -- drop the "." of ".txt"
-    end
-  end
-  -- Return value
-  return Name, Basename, Extension
-end
-
-local function PATH_MethodClone (Pathname)
-  local NewPathname = {}
-  for Index = 1, #Pathname do
-    append(NewPathname, Pathname[Index])
-  end
-  setmetatable(NewPathname, PATH_Metatable)
-  -- Return value and allow chaining
-  return NewPathname
-end
-
-local function PATH_MethodIsAbsolute (Pathname)
-  local FirstElement = Pathname[1]
-  local Result       = PATH_IsSpecial(FirstElement)
-  return Result
-end
-
-local function PATH_MethodIsRelative (Pathname)
-  local Result = (not PATH_MethodIsAbsolute(Pathname))
-  return Result
-end
-
-local function PATH_MethodDepth (Pathname)
-  return #Pathname
-end
-
-local function PATH_MethodToString (Pathname)
-  local Result = PATH_MethodConvert(Pathname, "native")
-  return Result
-end
-
-local function PATH_MethodConcat (LeftPath, RightPath)
-  -- local data
-  local LeftMetatable  = getmetatable(LeftPath)
-  local RightMetatable = getmetatable(RightPath)
-  -- Validate inputs
-  assert((LeftMetatable  == PATH_Metatable), format("Wrong type: got %s expected pathname", type(LeftMetatable)))
-  assert((RightMetatable == PATH_Metatable), format("Wrong type: got %s expected pathname", type(RightMetatable)))
-  -- Merge elements
-  local MergedElements = {}
-  local LeftElements   = LeftPath
-  local RightElements  = RightPath
-  for Index = 1, #LeftElements do
-    append(MergedElements, LeftElements[Index])
-  end
-  for Index = 1, #RightElements do
-    append(MergedElements, RightElements[Index])
-  end
-  -- Attach metatable
-  setmetatable(MergedElements, PATH_Metatable)
-  -- Return value
-  return MergedElements
-end
-
-local PATH_MetatableImpl = {
-  -- METATABLE_LuaDefinedMethods
-  __tostring = PATH_MethodToString,
-  __concat   = PATH_MethodConcat,
-  -- METATABLE_UserDefinedMethods
-  __index = {
-    parent       = PATH_MethodParent,
-    child        = PATH_MethodChild,
-    setname      = PATH_MethodSetName,
-    remove       = PATH_MethodRemoveElement,
-    getdirectory = PATH_MethodGetDirectory,
-    getname      = PATH_MethodGetName,
-    clone        = PATH_MethodClone,
-    convert      = PATH_MethodConvert,
-    isabsolute   = PATH_MethodIsAbsolute,
-    isrelative   = PATH_MethodIsRelative,
-    depth        = PATH_MethodDepth
-  }
-}
-PATH_Metatable = PATH_MetatableImpl
-
--- Simple constructor: create pathname from string
--- Don't support multiple strings/pathnames
-local function PATH_NewPathnameObject (Pathname)
-  -- Normalize path: use Linux forward slashes not Windows backslashes
-  local NormalizedPath = PATH_InternalPathname(Pathname)
-  -- Parse pathname
-  local Elements, Absolute = PATH_SplitPathString(NormalizedPath)
-  local ResolvedElements   = PATH_ResolveElements(Elements, Absolute)
-  -- Attach metatable
-  setmetatable(ResolvedElements, PATH_Metatable)
-  -- Return value
-  return ResolvedElements
-end
-
--- Versatile constructor: can create pathname from string
--- Or from list of strings/pathname that would be appened together
--- Note that it does not care about multiple ROOT
--- An empty string is ignored: newpathname("", "a.lua") is "a.lua"
-local function PATH_NewPathname (...)
-  -- local data
-  local Count = select("#", ...)
-  local Parts = {}
-  -- Iterate over arguments
-  for Index = 1, Count do
-    local Argument = select(Index, ...)
-    local Type     = type(Argument)
-    if (Type == "string") and (Argument ~= "") then
-      append(Parts, Argument)
-    elseif (Type == "table") then
-      local Metatable = getmetatable(Argument)
-      if (Metatable == PATH_Metatable) then
-        -- Append all elements from the existing pathname
-        for ElementIndex = 1, #Argument do
-          local Element = Argument[ElementIndex]
-          if PATH_IsSpecial(Element) then
-            PATH_AppendSpecialElements(Parts, Element)
-          else
-            append(Parts, Element)
-          end
-        end
-      end
-    end
-  end
-  -- Join parts
-  local FullPath = concat(Parts, PATH_InternalSeparator)
-  -- Create pathname object
-  local Result = PATH_NewPathnameObject(FullPath)
-  -- Return value
-  return Result
-end
-
---------------------------------------------------------------------------------
--- HIGH LEVEL BUFFER IMPLEMENTATION                                           --
---------------------------------------------------------------------------------
-
-local RawNewBuffer      = RawBuffer.newbuffer
-local RawGetCapacity    = RawBuffer.getcapacity
-local RawEnsureCapacity = RawBuffer.ensurecapacity
-local RawFreeBuffer     = RawBuffer.freebuffer
-local RawGetBufferData  = RawBuffer.getbufferdata
-local RawReadBuffer     = RawBuffer.read
-local RawWriteBuffer    = RawBuffer.write
-
-local function BUFFER_MethodGarbage (Buffer)
-  -- Retrieve data
-  local RawBuffer = Buffer.RawBuffer
-  -- Call C API
-  RawFreeBuffer(RawBuffer)
-end
-
--- It's important to provide a GetCapacity so that the API users could double
--- the size of the underlying buffer
-local function BUFFER_GetCapacity (Buffer)
-  -- Retrieve data
-  local RawBuffer = Buffer.RawBuffer
-  -- Call C API
-  local BufferCapacity = RawGetCapacity(RawBuffer)
-  -- Return value
-  return BufferCapacity
-end
-
-local function BUFFER_MethodEnsureCapacity (Buffer, SizeInBytes)
-  -- Retrieve data
-  local RawBuffer = Buffer.RawBuffer
-  -- Call C API
-  local NewRawBuffer = RawEnsureCapacity(RawBuffer, SizeInBytes)
-  -- Update pointer
-  Buffer.RawBuffer = NewRawBuffer
-end
-
-local function BUFFER_GetData (Buffer, Offset)
-  -- Retrieve data
-  local RawBuffer  = Buffer.RawBuffer
-  local NewPointer = RawGetBufferData(RawBuffer, Offset)
-  -- Return value
-  return NewPointer
-end
-
-local function BUFFER_MethodRead (BufferObject, IndexStart, IndexEnd)
-  -- Call raw C binding
-  local RawBuf = BufferObject.RawBuffer
-  local Result = RawReadBuffer(RawBuf, IndexStart, IndexEnd)
-  return Result
-end
-
-local function BUFFER_MethodWrite (BufferObject, Data, Index)
-  -- Handle default values
-  local RealIndex = (Index or 1)
-  -- Write the buffer
-  local RawBuf = BufferObject.RawBuffer
-  local Result = RawWriteBuffer(RawBuf, Data, RealIndex)
-  -- Return value
-  return Result
-end
-
-local BUFFER_Metatable = {
-  -- METATABLE_LuaDefinedMethods
-  __gc = BUFFER_MethodGarbage,
-  -- METATABLE_UserDefinedMethods
-  __index = {
-    getcapacity    = BUFFER_GetCapacity,
-    ensurecapacity = BUFFER_MethodEnsureCapacity,
-    getpointer     = BUFFER_GetData,
-    read           = BUFFER_MethodRead,
-    write          = BUFFER_MethodWrite,
-  }
-}
-
--- Buffer is lightuserdata, allowing to be shared accross threads if needed
--- Cons: need manual memory management
-local function NewBuffer (Capacity)
-  -- Create the buffer on the C side
-  local BufferPointer = RawNewBuffer(Capacity)
-  -- Create a new Lua object
-  local NewBufferObject = {
-    RawBuffer = BufferPointer
-  }
-  -- Attach methods
-  setmetatable(NewBufferObject, BUFFER_Metatable)
-  -- Return value
-  return NewBufferObject
-end
-
---------------------------------------------------------------------------------
--- PROVIDE ID (1,2,3,..) AND REUSE THEM FOR TCC VIRTUAL FILE DESCRIPTORS      --
---------------------------------------------------------------------------------
-
-local NextId  = 1
-local FreeIds = {}
-
-local function GetNewId ()
-  local NewId
-  if (#FreeIds > 0) then
-    -- Reuse the last id
-    NewId = remove(FreeIds)
-  else
-    NewId  = NextId
-    NextId = (NextId + 1)
-  end
-  return NewId
-end
-
-local function ReleaseId (Id)
-  append(FreeIds, Id)
-end
-
---------------------------------------------------------------------------------
--- UNIFIED I/O LAYER                                                          --
---------------------------------------------------------------------------------
-
--- Unified I/O: handle both ZIP and FileSystem
-
--- Global table to store file information for TCC virtual I/O
-local UioFiles = {}
-
--- File open flags constants
-local O_RDONLY = 0
-local O_WRONLY = 1
-local O_RDWR   = 2
-local O_APPEND = 8
-local O_CREAT  = 64
-local O_TRUNC  = 512   -- Needed by tcc_write_elf_file
-local O_BINARY = 32768 -- Needed by tcc_write_elf_file
-
-local function UIO_Open (Filename, Flags, Mode)
-  -- local variables
-  local Result
-  -- Handle defaults
-  local FileMode
-  if (Mode == nil) or (Mode == 0) then
-    FileMode = INIT_DEFAULT_MODE
-  else
-    FileMode = Mode
-  end
-  -- Check if writing
-  local CanWrite = (((Flags & O_WRONLY) ~= 0) or ((Flags & O_RDWR) ~= 0))
-  -- Virtual paths: tcc data and embedded ZIP resources (readonly)
-  if (not CanWrite) then
-    local FileContent
-    local FileName
-    -- Map the filesystem path to ZIP entry path
-    -- COMEXE-RUNTIME/include/<path> -> comexe/include/<path>
-    -- COMEXE-RUNTIME/lib/<path>     -> comexe/lib/<path>
-    -- The filenames coming from TCC typically use / even on Windows
-    if STRING_HasPrefix(Filename, COMEXE_RUNTIME_PREFIX) then
-      local WantedFilename = STRING_RemovePrefix(Filename, COMEXE_RUNTIME_PREFIX)
-      -- Support relative paths like "../math.h"
-      local LooksRelative = STRING_Contains(WantedFilename, "/../")
-        or STRING_Contains(WantedFilename, "/./")
-        or STRING_HasPrefix(WantedFilename, "../")
-        or STRING_HasPrefix(WantedFilename, "./")
-      local UsedFilename
-      if LooksRelative then
-        UsedFilename = PATH_NewPathname(WantedFilename):convert("internal")
-      else
-        UsedFilename = WantedFilename
-      end
-      FileName    = Filename
-      FileContent = LoadZipEntry(format("comexe/%s", UsedFilename))
-      -- Resources: user files requested by TCC (like headers)
-    elseif STRING_HasPrefix(Filename, COMEXE_RESOURCE_PREFIX) then
-      -- Warning: INIT_LoadResource not available here
-      FileName    = STRING_RemovePrefix(Filename, COMEXE_RESOURCE_PREFIX)
-      FileContent = Runtime.loadresource(FileName, "AUTO")
-    end
-    -- Register the virtual file
-    if FileContent then
-      -- File found in ZIP, create file descriptor
-      local NewFd = GetNewId()
-      UioFiles[NewFd] = {
-        FileType = "ZIP", -- Read-only
-        Filename = FileName,
-        Contents = FileContent,
-        Position = 1,
-        Flags    = Flags
-      }
-      Result = NewFd
-    elseif FileName then
-      Result = -ENOENT -- A virtual path that does not exist
-    end
-  end
-  -- If not found, try filesystem
-  if (Result == nil) then
-    local fd = fs_open(Filename, Flags, FileMode)
-    if fd then
-      -- Native file descriptor
-      local NewFd = GetNewId()
-      UioFiles[NewFd] = {
-        FileType  = "FILESYSTEM",
-        Filename  = Filename,
-        RealFd    = fd,
-        Flags     = Flags
-      }
-      Result = NewFd
-    else
-      Result = -ENOENT -- No such file or directory
-    end
-  end
-  -- Return value
-  return Result
-end
-
-local function UIO_Read (fd, SizeInBytes)
-  local File = UioFiles[fd]
-  local Result
-  if File then
-    -- ZIP
-    local FileType = File.FileType
-    if (FileType == "ZIP") then
-      if (SizeInBytes == 0) then
-        Result = ""
-      else
-        local FileContents   = File.Contents
-        local Position       = File.Position
-        local RemainingBytes = ((#FileContents - Position) + 1)
-        if (RemainingBytes <= 0) then
-          Result = ""
-        else
-          local ActualReadCount = min(SizeInBytes, RemainingBytes)
-          local IndexStart      = Position
-          local IndexEnd        = (IndexStart + ActualReadCount - 1)
-          local ReadData        = sub(FileContents, IndexStart, IndexEnd)
-          -- Update position
-          File.Position = (Position + ActualReadCount)
-          -- Result
-          Result = ReadData
-        end
-      end
-    -- Filesystem
-    elseif (FileType == "FILESYSTEM") then
-      local FsFileDescriptor  = File.RealFd
-      local Data, ErrorString = fs_read(FsFileDescriptor, SizeInBytes, -1)
-      if Data then
-        Result = Data
-      else
-        Result = -EIO -- ERROR INPUT/OUTPUT
-      end
-    else
-      Result = -EBADF -- Should not happen
-    end
-  else
-    Result = -EBADF -- Bad file descriptor
-  end
-  -- Return value
-  return Result
-end
-
-local function UIO_Write (fd, Data)
-  local File = UioFiles[fd]
-  local Result
-  if File then
-    -- ZIP
-    local FileType = File.FileType
-    if (FileType == "ZIP") then
-      Result = -EACCES -- Permission denied: ZIP files are read-only
-    elseif (FileType == "FILESYSTEM") then
-      -- Filesystem
-      local FsFileDescriptor          = File.RealFd
-      local BytesWritten, ErrorString = fs_write(FsFileDescriptor, Data, -1)
-      if BytesWritten then
-        Result = BytesWritten
-      else
-        Result = -EIO -- ERROR INPUT/OUTPUT
-      end
-    else
-      Result = -EBADF -- Should not happen
-    end
-  else
-    Result = -EBADF -- Bad file descriptor
-  end
-  -- Return value
-  return Result
-end
-
-local function UIO_Lseek (fd, offset, whence)
-  local File = UioFiles[fd]
-  local Result
-  if File then
-    local FileType = File.FileType
-    -- ZIP
-    if (FileType == "ZIP") then
-      local OldPosition = File.Position
-      local NewPosition
-      if (whence == 0) then -- SEEK_SET
-        NewPosition = (offset + 1)
-      elseif (whence == 1) then -- SEEK_CUR
-        NewPosition = (OldPosition + offset)
-      elseif (whence == 2) then -- SEEK_END
-        NewPosition = (#File.Contents + offset + 1)
-      else
-        Result = -ESPIPE -- Illegal seek (invalid whence)
-      end
-      if (Result ~= -ESPIPE) then
-        -- Set new position to valid range [1:FileSize]
-        File.Position = max(1, min(NewPosition, (#File.Contents + 1)))
-        Result = (File.Position - 1)
-      end
-    -- Filesystem
-    elseif (FileType == "FILESYSTEM") then
-      local FsFileDescriptor         = File.RealFd
-      local NewPosition, ErrorString = fs_lseek(FsFileDescriptor, offset, whence)
-      if NewPosition then
-        Result = NewPosition
-      else
-        Result = -ESPIPE -- Illegal seek (invalid whence)
-      end
-    else
-      Result = -EBADF -- Bad file descriptor
-    end
-  else
-    Result = -EBADF -- Bad file descriptor
-  end
-  -- Return value
-  return Result
-end
-
-local function UIO_Close (fd)
-  local File = UioFiles[fd]
-  local Result
-  if File then
-    -- Filesystem
-    if (File.FileType == "FILESYSTEM") then
-      local FsFileDescriptor = File.RealFd
-      local Success          = fs_close(FsFileDescriptor)
-      if Success then
-        Result = 0
-      else
-        Result = -EBADF -- Bad file descriptor
-      end
-      -- Handle ZIP FD
-    else
-      Result = 0
-    end
-    -- Clean up
-    UioFiles[fd] = nil
-    ReleaseId(fd)
-  else
-    Result = -EBADF -- Bad file descriptor
-  end
-  -- Return value
-  return Result
-end
-
-local function UIO_Dup (fd)
-  local File = UioFiles[fd]
-  local Result
-  if File then
-    -- New file
-    local NewFile = {
-      Contents = File.Contents, -- Share the same content (if ZIP)
-      Position = File.Position, -- Copy current position
-      Flags    = File.Flags,    -- Copy flags
-      Filename = File.Filename, -- Copy filename for reference
-      FileType = File.FileType  -- Copy file type
-    }
-    -- Duplicate OS file descriptor if present
-    local Success  = true
-    local FileType = File.FileType
-    if (FileType == "FILESYSTEM") then
-      local FsFileDescriptor = File.RealFd
-      local DupFd            = fs_dup(FsFileDescriptor)
-      if DupFd then
-        NewFile.RealFd = DupFd
-      else
-        Success = false
-      end
-    end
-    if Success then
-      -- Duplicate the file entry
-      local NewFd = GetNewId()
-      UioFiles[NewFd] = NewFile
-      Result = NewFd
-    else
-      Result = -EBADF -- Bad file descriptor
-    end
-  else
-    Result = -EBADF -- Bad file descriptor
-  end
-  -- Return value
-  return Result
-end
-
-local UIO_PUBLIC_API = {
-  open  = UIO_Open,
-  write = UIO_Write,
-  read  = UIO_Read,
-  close = UIO_Close,
-  lseek = UIO_Lseek,
-  dup   = UIO_Dup,
-}
-
--- UIO functions available from require("com.uio")
--- Mainly for TCC
-package.preload["com.uio"] = function () return UIO_PUBLIC_API end
 
 --------------------------------------------------------------------------------
 -- LUA-STANDALONE COMPATIBLE ARGUMENT PARSING                                 --
@@ -1402,15 +496,11 @@ local function INIT_DetermineRootDirectory (RunMode, Script)
     -- > lua54ce.exe -v
     -- > lua54ce.exe -x EXTENDED-COMMAND
     if Script then
-      local ScriptPath = PATH_NewPathname(Script)
-      if ScriptPath:isabsolute() then
-        RootDir = ScriptPath:getdirectory("native")
-      else
-        local ScriptDir = ScriptPath:getdirectory("internal")
-        if (ScriptDir ~= "") then
-          local Directory = format("%s%s%s", CurrentDirectory, PATH_InternalSeparator, ScriptDir)
-          RootDir = PATH_NativePathname(Directory)
-        end
+      local ScriptDirectory = PATH_GetDirectory(Script)
+      if PATH_IsAbsolute(Script) then
+        RootDir = ScriptDirectory
+      elseif ScriptDirectory then
+        RootDir = format("%s%s%s", CurrentDirectory, PATH_NativeSeparator, ScriptDirectory)
       end
     end
   end
@@ -1485,14 +575,15 @@ end
 
 local function INIT_GetRelativePath (RelativePath)
   local RootDirectory = INIT_RootDir
-  local AbsolutePath  = format("%s%s%s", RootDirectory, PATH_InternalSeparator, RelativePath)
-  local NativePath    = PATH_NativePathname(AbsolutePath)
+  local NativePath    = format("%s%s%s", RootDirectory, PATH_NativeSeparator, RelativePath)
   return NativePath
 end
 
 --------------------------------------------------------------------------------
 -- LUA PACKAGE.SEARCHERS                                                      --
 --------------------------------------------------------------------------------
+
+local INIT_BinarySuffix = format("-%s-%s.bin", INIT_ARCH, INIT_OS)
 
 local COMEXE_FS_PATH_Table = {
   format([[%s/lua/?%s]],                  INIT_RootDir, INIT_BinarySuffix),
@@ -1510,7 +601,7 @@ local COMEXE_FS_PATH_Table = {
 }
 
 local COMEXE_FS_PATH_Internal = concat(COMEXE_FS_PATH_Table, ";")
-local COMEXE_FS_PATH_String   = PATH_NativePathname(COMEXE_FS_PATH_Internal)
+local COMEXE_FS_PATH_String   = PATH_ToNative(COMEXE_FS_PATH_Internal)
 
 -- ComEXE runtime
 local COMEXE_ZIP_PATH_RUNTIME = {
@@ -1647,8 +738,8 @@ end
 --------------------------------------------------------------------------------
 
 -- Priority: find the DLL nearby the executable
-local ExePathname  = PATH_NewPathnameObject(ExeFilename)
-local ExeDirectory = ExePathname:getdirectory("native")
+-- PATH_GetDirectory can return nil
+local ExeDirectory = (PATH_GetDirectory(ExeFilename) or "")
 local DllExtension
 
 if (INIT_OS == "windows") then
@@ -1711,14 +802,10 @@ end
 -- Complete Runtime with Lua-implemented functions
 Runtime.noop            = INIT_DoNothing
 Runtime.append          = append
-Runtime.newpathname     = PATH_NewPathname
-Runtime.newbuffer       = NewBuffer
 Runtime.slice           = INIT_ArraySlice
 Runtime.hasprefix       = STRING_HasPrefix
 Runtime.removeprefix    = STRING_RemovePrefix
-Runtime.contains        = STRING_Contains
 Runtime.readfile        = INIT_ReadFile
-Runtime.writefile       = INIT_WriteFile
 Runtime.setsearcher     = INIT_SetSearcher
 Runtime.loadresource    = INIT_LoadResource
 Runtime.getrelativepath = INIT_GetRelativePath
@@ -1737,9 +824,6 @@ INIT_SetSearcher(LoaderConfiguration)
 -- process.
 
 arg = INIT_BuildLuaArguments(ExeFilename, NewOptions, NewScript, NewArguments)
-
--- Start gc as it was stopped by C side while building state
-collectgarbage("restart")
 
 --------------------------------------------------------------------------------
 -- RUN THREAD MAIN CODE                                                       --
@@ -1794,5 +878,8 @@ if INIT_StandardLua then
     end
   end
 end
+
+-- Restart gc as it was stopped by C side
+collectgarbage("restart")
 
 require(ModuleToLoad)
