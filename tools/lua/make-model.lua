@@ -22,7 +22,7 @@ local getparam          = Runtime.getparam
 local listfiles         = Runtime.listfiles
 local writefile         = Runtime.writefile
 local newstringtemplate = Template.newstringtemplate
-local newpathname       = Runtime.newpathname
+local newpathname       = Pathname.newpathname
 
 --------------------------------------------------------------------------------
 -- GLOBAL VARIABLES                                                           --
