@@ -11,6 +11,7 @@ local Sources = {
   "trivial-array.c",
   "lua-libbuffer.c",
   "lua-libminizip-ng.c",
+  "zip-index.c",
   "lua-libffi.c",
   "lua-libmbedtls.c",
 }

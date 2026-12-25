@@ -8,7 +8,7 @@
 -- basically setup the searchers/loaders function. That's why it cannot
 -- require() other files from the embeded ZIP. This is why the buffer NewBuffer
 -- is not implemented in its own buffer.lua but here.
-
+--
 -- STANDARD LUA REQUIRE BEHAVIOUR
 --
 -- require() need package.path
@@ -133,8 +133,6 @@
 
 local Runtime   = require("com.raw.runtime")
 local RawBuffer = require("com.raw.buffer")
-local MiniZip   = require("com.raw.minizipng")
-local libffi    = require("com.raw.libffi")
 local uv        = require("luv")
 
 local format             = string.format
@@ -149,6 +147,7 @@ local concat             = table.concat
 local min                = math.min
 local max                = math.max
 local searchpath         = package.searchpath
+local LoadZipEntry       = Runtime.zipload
 local getloaderconfig    = Runtime.getloaderconfiguration
 local setloaderconfig    = Runtime.setloaderconfiguration
 local setwarningfunction = Runtime.setwarningfunction
@@ -160,27 +159,6 @@ local fs_write           = uv.fs_write
 local fs_lseek           = uv.fs_lseek
 local fs_close           = uv.fs_close
 local fs_dup             = uv.fs_dup
-
--- Minizip-ng
-local mz_stream_os_create               = MiniZip.mz_stream_os_create
-local mz_stream_os_open                 = MiniZip.mz_stream_os_open
-local mz_stream_os_close                = MiniZip.mz_stream_os_close
-local mz_stream_os_delete               = MiniZip.mz_stream_os_delete
-local mz_zip_create                     = MiniZip.mz_zip_create
-local mz_zip_delete                     = MiniZip.mz_zip_delete
-local mz_zip_open                       = MiniZip.mz_zip_open
-local mz_zip_close                      = MiniZip.mz_zip_close
-local mz_zip_goto_first_entry           = MiniZip.mz_zip_goto_first_entry
-local mz_zip_goto_next_entry            = MiniZip.mz_zip_goto_next_entry
-local mz_zip_entry_get_info             = MiniZip.mz_zip_entry_get_info
-local mz_zip_entry_read_open            = MiniZip.mz_zip_entry_read_open
-local mz_zip_entry_read                 = MiniZip.mz_zip_entry_read
-local mz_zip_entry_close                = MiniZip.mz_zip_entry_close
-local mz_zip_file_get_filename          = MiniZip.mz_zip_file_get_filename
-local mz_zip_file_get_uncompressed_size = MiniZip.mz_zip_file_get_uncompressed_size
-local MZ_OK                             = MiniZip.MZ_OK
-local MZ_END_OF_LIST                    = MiniZip.MZ_END_OF_LIST
-local MZ_OPEN_MODE_READ                 = MiniZip.MZ_OPEN_MODE_READ
 
 -- Standard errno constants for error handling
 local ENOENT =  2 -- No such file or directory
@@ -813,11 +791,6 @@ end
 -- HIGH LEVEL BUFFER IMPLEMENTATION                                           --
 --------------------------------------------------------------------------------
 
--- This buffer is hard to implement in its own file "buffer.lua" because ZIP
--- extraction needs NewBuffer and at this stage PACKAGE.SEARCHERS function is
--- not yet available.
-
-local GetPageSize       = libffi.getpagesize
 local RawNewBuffer      = RawBuffer.newbuffer
 local RawGetCapacity    = RawBuffer.getcapacity
 local RawEnsureCapacity = RawBuffer.ensurecapacity
@@ -907,83 +880,6 @@ local function NewBuffer (Capacity)
 end
 
 --------------------------------------------------------------------------------
--- MINIZIP HANDLING                                                           --
---------------------------------------------------------------------------------
-
--- For simplicity we store ZIP_File as a global variable
-
--- Reuse buffer for reading ZIP file contents
-local ZIP_Filename = INIT_Arg[1] -- the executable always embed a ZIP file
-local PAGE_SIZE    = GetPageSize()
-local ZIP_Buffer   = NewBuffer(PAGE_SIZE)
-local ZIP_Stream   = mz_stream_os_create()
-local ZIP_File     = mz_zip_create()
-local ZIP_OpenCode = mz_stream_os_open(ZIP_Stream, ZIP_Filename, MZ_OPEN_MODE_READ)
-
-if (ZIP_OpenCode == MZ_OK) then
-  ZIP_OpenCode = mz_zip_open(ZIP_File, ZIP_Stream, MZ_OPEN_MODE_READ)
-end
-
-assert((ZIP_OpenCode == MZ_OK), format("Failed to open ZIP file: %s (mz error %d)", ZIP_Filename, ZIP_OpenCode))
-
-local function ZIP_ExtractFile (FileInfo)
-  -- local data
-  local Result = mz_zip_entry_read_open(ZIP_File)
-  local FileContent
-  -- Extract file content
-  if (Result == MZ_OK) then
-    local SizeInBytes = mz_zip_file_get_uncompressed_size(FileInfo)
-    -- Read the entire file content
-    if (SizeInBytes > 0) then
-      -- Ensure our buffer has enough capacity for the entire file
-      ZIP_Buffer:ensurecapacity(SizeInBytes)
-      -- The buffer might have moved in memory
-      local BufferData = ZIP_Buffer:getpointer()
-      -- Read the entire file
-      local BytesRead = mz_zip_entry_read(ZIP_File, BufferData, SizeInBytes)
-      if (BytesRead == SizeInBytes) then
-        FileContent = ZIP_Buffer:read(1, BytesRead)
-      end
-    elseif (SizeInBytes == 0) then
-      FileContent = ""
-    end
-    -- Close entry
-    mz_zip_entry_close(ZIP_File)
-  end
-  -- Return value
-  return FileContent
-end
-
-local function INIT_ZipLoadFile (ZipEntryName)
-  -- local data
-  local Result    = mz_zip_goto_first_entry(ZIP_File)
-  local Continue  = (Result == MZ_OK)
-  local FileFound = false
-  local FileContent
-  -- Process files while we have more files and haven't found our target
-  while Continue and (not FileFound) do
-    -- Get current file information
-    local FileInfo, ErrorString = mz_zip_entry_get_info(ZIP_File)
-    -- Check entry
-    if FileInfo and (mz_zip_file_get_filename(FileInfo) == ZipEntryName) then
-      FileContent = ZIP_ExtractFile(FileInfo)
-      FileFound   = true
-    else
-      -- Move to next file
-      Result = mz_zip_goto_next_entry(ZIP_File)
-      -- Error handling
-      if (Result == MZ_END_OF_LIST) then
-        Continue = false -- Normal end of file list
-      elseif (Result ~= MZ_OK) then
-        Continue = false -- Error occurred
-      end
-    end
-  end
-  -- Return the file content
-  return FileContent
-end
-
---------------------------------------------------------------------------------
 -- PROVIDE ID (1,2,3,..) AND REUSE THEM FOR TCC VIRTUAL FILE DESCRIPTORS      --
 --------------------------------------------------------------------------------
 
@@ -1058,7 +954,7 @@ local function UIO_Open (Filename, Flags, Mode)
         UsedFilename = WantedFilename
       end
       FileName    = Filename
-      FileContent = INIT_ZipLoadFile(format("comexe/%s", UsedFilename))
+      FileContent = LoadZipEntry(format("comexe/%s", UsedFilename))
       -- Resources: user files requested by TCC (like headers)
     elseif STRING_HasPrefix(Filename, COMEXE_RESOURCE_PREFIX) then
       -- Warning: INIT_LoadResource not available here
@@ -1579,7 +1475,7 @@ local function INIT_LoadResource (Filename, Method)
       local Fullname = format("%s%s%s", INIT_RootDir, PATH_NativeSeparator, Filename)
       Content = INIT_ReadFile(Fullname)
     elseif (Source == "ZIP") then
-      Content = INIT_ZipLoadFile(Filename)
+      Content = LoadZipEntry(Filename)
     end
     Index = (Index + 1)
   end
@@ -1647,7 +1543,7 @@ local function ZIP_SearchLuaModule (PathList, ModuleName)
   while (Content == nil) and (Index <= #PathList) do
     local Path     = PathList[Index]
     local ZipEntry = gsub(Path, "%?", RealModuleName)
-    Content = INIT_ZipLoadFile(ZipEntry)
+    Content = LoadZipEntry(ZipEntry)
     Index  = (Index + 1)
   end
   -- Return value
@@ -1900,15 +1796,3 @@ if INIT_StandardLua then
 end
 
 require(ModuleToLoad)
-
-if ZIP_File then
-  mz_zip_close(ZIP_File)
-  mz_zip_delete(ZIP_File)
-  ZIP_File = nil
-end
-
-if ZIP_Stream then
-  mz_stream_os_close(ZIP_Stream)
-  mz_stream_os_delete(ZIP_Stream)
-  ZIP_Stream = nil
-end

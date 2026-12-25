@@ -122,16 +122,12 @@ struct LUA_Application;
 /*============================================================================*/
 
 #include <string.h> /* memcpy */
+#include <stdlib.h> /* exit   */
 
 #include <lua.h>
 #include <lauxlib.h>
 #include <lualib.h>
 #include <uv.h>
-
-/* minizip-ng headers, order is important */
-#include <mz.h>
-#include <mz_strm_os.h>
-#include <mz_zip.h>
 
 #include "comexe.h"
 #include "version.h"
@@ -178,6 +174,7 @@ struct LUA_Instance
   size_t                  Offset;
   uv_thread_t             Thread;
   lua_State              *LuaState;
+  struct INDEX_Reader    *ZipReader;
   uint8_t                 State;
   uv_mutex_t              StateMutex;
   uv_cond_t               StateCondition;
@@ -1025,12 +1022,55 @@ static int LUA_Unref (lua_State *LuaState)
   return 0; /* Number of values returned on the stack */
 }
 
+static int LUA_ZipLoad (lua_State *LuaState)
+{
+  const char          *EntryName   = luaL_checkstring(LuaState, 1);
+  struct LUA_Instance *Instance    = LUA_GetInstance(LuaState);
+  const char          *ErrorString = NULL;
+  const char          *Content;
+  size_t               SizeInBytes;
+
+  /* Create the ZIP reader once when needed */
+  if (Instance->ZipReader == NULL)
+  {
+    Instance->ZipReader = INDEX_OpenReader();
+  }
+  
+  /* In some very rare conditions, INDEX_OpenReader might fail */
+  if (Instance->ZipReader == NULL)
+  {
+    ErrorString = "Failed to open the embedded archive";
+  }
+  else
+  {
+    Content = INDEX_ReadEntry(Instance->ZipReader, EntryName, &SizeInBytes);
+    if (Content == NULL)
+    {
+      ErrorString = "Failed to read the embedded archive entry";
+    }
+  }
+
+  if (ErrorString == NULL)
+  {
+    lua_pushlstring(LuaState, Content, SizeInBytes);
+    lua_pushnil(LuaState); /* ErrorString */
+  }
+  else
+  {
+    lua_pushnil(LuaState);
+    lua_pushstring(LuaState, ErrorString);
+  }
+
+  return 2; /* Number of values returned on the stack */
+}
+
 static const struct luaL_Reg COMRUNTIME_FUNCTIONS[] = 
 {
   { "getelapsedms",           LUA_GetElapsedMs           },
   { "getloaderconfiguration", LUA_GetLoaderConfiguration },
   { "setloaderconfiguration", LUA_SetLoaderConfiguration },
   { "setwarningfunction",     LUA_SetWarningFunction     },
+  { "zipload",                LUA_ZipLoad                },
   { "isatty",                 LUA_IsAtty                 },
   { "ref",                    LUA_Ref                    },
   { "getref",                 LUA_GetRef                 },
@@ -1263,6 +1303,7 @@ static void LUA_LuaThread (void *UserData)
 
   /* Load Lua API from ZIP */
   if (!((Application->ComexeApiSizeInBytes > 0)
+        && (Application->ComexeApi != NULL)
         && APP_LoadComexeApi(LuaState, Application)))
   {
     fprintf(stderr, "ERROR: Failed to load ComEXE (%s)\n", LUA_EMBEDDED_ENTRY_NAME);
@@ -1373,94 +1414,17 @@ static void APP_ReleaseInstance (struct LUA_Instance *Instance)
 
   lua_close(Instance->LuaState);
 
+  if (Instance->ZipReader != NULL)
+  {
+    INDEX_CloseReader(Instance->ZipReader);
+    Instance->ZipReader = NULL;
+  }
+
   /* Free the duplicated strings */
   PLAT_Free((void *)Instance->ModuleName);    /* Discard const */
   PLAT_Free((void *)Instance->ExitEventName); /* Discard const */
 
   PLAT_Free(Instance);
-}
-
-static uint8_t *APP_LoadEmbeddedFile (struct LUA_Application *Application,
-                                      const char             *ZipEntryName,
-                                      size_t                 *FileSize)
-{
-  const char  *ExeFilename = Application->Argv[0];
-  void        *Stream      = mz_stream_os_create();
-  void        *ZipHandle   = mz_zip_create();
-  mz_zip_file *FileInfo    = NULL;
-  uint8_t     *FileBuffer;
-  size_t       TotalSize;
-  size_t       BytesRead;
-  int32_t      Chunk;
-  int32_t      CloseResult;
-  int32_t      Result;
-  bool         Reading;
-
-  /* Initialize output */
-  FileBuffer = NULL;
-
-  if ((Stream != NULL) && (ZipHandle != NULL))
-  {
-    /* Open the executable itself, then read the ZIP appended to it */
-    Result = mz_stream_os_open(Stream, ExeFilename, MZ_OPEN_MODE_READ);
-    if (Result == MZ_OK)
-    {
-      Result = mz_zip_open(ZipHandle, Stream, MZ_OPEN_MODE_READ);
-    }
-    if (Result == MZ_OK)
-    {
-      /* Locate the entry */
-      Result = mz_zip_locate_entry(ZipHandle, ZipEntryName, 0);
-    }
-    if (Result == MZ_OK)
-    {
-      if (mz_zip_entry_get_info(ZipHandle, &FileInfo) == MZ_OK)
-      {
-        TotalSize = FileInfo->uncompressed_size;
-
-        if (mz_zip_entry_read_open(ZipHandle, 0, NULL) == MZ_OK)
-        {
-          FileBuffer = PLAT_SafeAlloc0(1, TotalSize);
-          BytesRead  = 0;
-          Reading    = true;
-
-          /* mz_zip_entry_read is a streaming read: loop (limited to 2 GiB entry) */
-          while (Reading && (BytesRead < TotalSize))
-          {
-            Chunk = mz_zip_entry_read(ZipHandle, (FileBuffer + BytesRead), (TotalSize - BytesRead));
-            if (Chunk > 0)
-            {
-              BytesRead += Chunk;
-            }
-            else
-            {
-              Reading = false;
-            }
-          }
-          /* The entry close verifies the CRC of the data just read */
-          CloseResult = mz_zip_entry_close(ZipHandle);
-          if ((BytesRead > 0) && (CloseResult == MZ_OK))
-          {
-            *FileSize = BytesRead;
-          }
-          else
-          {
-            /* Failed to read or failed to verify, cleanup */
-            PLAT_Free(FileBuffer);
-            FileBuffer = NULL;
-          }
-        }
-      }
-    }
-    mz_zip_close(ZipHandle);
-    mz_stream_os_close(Stream);
-  }
-
-  /* Cleanup */
-  mz_stream_os_delete(&Stream);
-  mz_zip_delete(&ZipHandle);
-  
-  return FileBuffer;
 }
 
 extern struct LUA_Application *LUA_CreateApplication (size_t Argc, const char **Argv)
@@ -1469,9 +1433,7 @@ extern struct LUA_Application *LUA_CreateApplication (size_t Argc, const char **
 
   /* Record the startup time */
   APP_StartupHrtime = uv_hrtime();
-  
-  /* Allocate application context */
-  NewApplication = PLAT_SafeAlloc0(1, sizeof(struct LUA_Application));
+  NewApplication    = PLAT_SafeAlloc0(1, sizeof(struct LUA_Application));
 
   /* Store arguments for future instance creation */
   NewApplication->Argc = Argc;
@@ -1482,10 +1444,15 @@ extern struct LUA_Application *LUA_CreateApplication (size_t Argc, const char **
    * comexe/init.lua */
   strcpy(NewApplication->LoaderConfiguration, "1RZ");
 
-  /* Load API from file embedded in ZIP */
-  NewApplication->ComexeApi = APP_LoadEmbeddedFile(NewApplication,
-                                                   LUA_EMBEDDED_ENTRY_NAME,
-                                                   &NewApplication->ComexeApiSizeInBytes);
+  /* Build the embedded archive index and load init.lua */
+  if (!INDEX_Initialize(NewApplication->Argv[0],
+                        LUA_EMBEDDED_ENTRY_NAME,
+                        &NewApplication->ComexeApi,
+                        &NewApplication->ComexeApiSizeInBytes))
+  {
+    fprintf(stderr, "ERROR: Failed to initialize ComEXE\n");
+    exit(6);
+  }
 
   /* Regardless the result, we start the thread for this instance, the choice
    * between STANDARD or SIMPLE mode will be done later */

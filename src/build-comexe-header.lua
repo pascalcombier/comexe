@@ -26,6 +26,7 @@ local MakeheadersDeps = {
   "src/growing-buffer.c",
   "src/trivial-queue-uint.c",
   "src/trivial-array.c",
+  "src/zip-index.c",
   "src/lua-libminizip-ng.c",
   "src/lua-libffi.c",
   "src/lua-libmbedtls.c",
