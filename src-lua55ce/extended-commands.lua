@@ -22,7 +22,6 @@ local Http         = require("socket.http")
 local MiniHttpLib  = require("com.mini-httpd-lib")
 local Url          = require("socket.url")
 local Fennel       = require("fennel")
-local ApmClient    = require("apm-client")
 local LuaBundle    = require("lua-bundle")
 local Preprocessor = require("preprocessor")
 local Mbedtls      = require("com.mbedtls")
@@ -210,7 +209,7 @@ local function EXT_MakeExe (OutputFilename, TargetName, DataInputs, ApplicationE
       local Source = Merger:AddSource(Input, "dir")
       -- Prevent temporary file from being added
       Merger:AddRule(Source, "^make%-exe%-data%-.*%.zip$", "SKIP")
-      -- Prevent from copying .comexe (including .comexe/apm)
+      -- Prevent from copying .comexe
       Merger:AddRule(Source, "^%.comexe/*", "SKIP")
       Merger:AddRule(Source, ".*", "COPY")
     else
@@ -252,10 +251,6 @@ local function HandleHelp ()
   print("  --bundle <file.lua>               Bundle Lua dependencies into a single file")
   print("  --preprocess <file.lua>           Process special FFI-related code")
   print("  --wget <url>                      Download file via HTTP")
-  print("  --apm update                      Update available packages index")
-  print("  --apm list                        List available packages")
-  print("  --apm search <string>             Search packages by filename")
-  print("  --apm install <package.zip>       Install a package")
 end
 
 local function HandleListTargets (Filename)
@@ -705,8 +700,6 @@ local function EXT_Command (RawArguments)
   elseif (Command == "wget") then
     local Uri = Arguments[1]
     HandleWget(Uri)
-  elseif (Command == "apm") then
-    ApmClient.HandleApmCommand(Arguments)
   else
     error(format("Command could not be found: '%s'", Command))
   end
