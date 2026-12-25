@@ -37,11 +37,11 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install Zig 0.17.0
+      - name: Install Zig 0.17.1
         if: steps.changed.outputs.skip != 'true'
         run: |
-          curl -fsSL https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz | tar -xJ -C "$HOME"
-          echo "$HOME/zig-x86_64-linux-0.17.0" >> "$GITHUB_PATH"
+          curl -fsSL https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz | tar -xJ -C "$HOME"
+          echo "$HOME/zig-x86_64-linux-0.17.1" >> "$GITHUB_PATH"
 
       - name: Build
         if: steps.changed.outputs.skip != 'true'
