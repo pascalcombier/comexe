@@ -65,11 +65,11 @@ struct GB_Buffer
 
 static size_t GB_DefaultStrategy (size_t CurrentCapacity, size_t NeededCapacity)
 {
-  size_t NewCapacity = (CurrentCapacity * 2);
+  size_t NewCapacity = CurrentCapacity;
 
-  if (NewCapacity < NeededCapacity)
+  while (NewCapacity < NeededCapacity)
   {
-    NewCapacity = NeededCapacity;
+    NewCapacity = (NewCapacity * 2);
   }
 
   return NewCapacity;
