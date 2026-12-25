@@ -19,18 +19,19 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
+local Pathname  = require("com.pathname")
 local Runtime   = require("com.runtime")
 local Stopwatch = require("com.test.stopwatch")
 local uv        = require("luv")
 
 local format           = string.format
+local newpathname      = Pathname.newpathname
 local append           = Runtime.append
 local getparam         = Runtime.getparam
 local contains         = Runtime.contains
 local hasprefix        = Runtime.hasprefix
 local splitcommandline = Runtime.splitcommandline
 local listfiles        = Runtime.listfiles
-local newpathname      = Runtime.newpathname
 
 local OS      = getparam("OS")
 local LuaExe  = getparam("LUA-EXE")

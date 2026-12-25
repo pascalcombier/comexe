@@ -10,6 +10,7 @@
 --------------------------------------------------------------------------------
 
 local RawRuntime = require("com.raw.runtime")
+local Pathname   = require("com.pathname")
 local uv         = require("luv")
 
 local format          = string.format
@@ -21,6 +22,8 @@ local char            = string.char
 local append          = table.insert
 local remove          = table.remove
 local concat          = table.concat
+local getparam        = RawRuntime.getparam
+local newpathname     = Pathname.newpathname
 local new_pipe        = uv.new_pipe
 local read_start      = uv.read_start
 local run             = uv.run
@@ -28,13 +31,14 @@ local write           = uv.write
 local shutdown        = uv.shutdown
 local spawn           = uv.spawn
 local fs_stat         = uv.fs_stat
+local fs_open         = uv.fs_open
+local fs_write        = uv.fs_write
+local fs_close        = uv.fs_close
 local fs_scandir      = uv.fs_scandir
 local fs_scandir_next = uv.fs_scandir_next
 local fs_unlink       = uv.fs_unlink
 local fs_mkdir        = uv.fs_mkdir
 local fs_rmdir        = uv.fs_rmdir
-local getparam        = RawRuntime.getparam
-local newpathname     = RawRuntime.newpathname
 local NATIVE_DIR_SEP  = getparam("NATIVE-DIR-SEP")
 
 --------------------------------------------------------------------------------
@@ -61,6 +65,10 @@ local function STRING_RemoveSuffix (String, Suffix)
     Result = String
   end
   return Result
+end
+
+local function STRING_Contains (String, Substring)
+  return find(String, Substring, 1, true)
 end
 
 local function STRING_Trim (String, Option)
@@ -166,7 +174,8 @@ end
 --------------------------------------------------------------------------------
 
 -- Usual POSIX dir mode 0755 is good portable default
-local RUNTIME_DIR_DEFAULT_MODE = tonumber("755", 8)
+local RUNTIME_DIR_DEFAULT_MODE   = tonumber("755", 8)
+local RUNTIME_WRITE_DEFAULT_MODE = tonumber("644", 8)
 
 -- behavior like mkdir -p
 local function RUNTIME_MakeDirectory (Directory)
@@ -228,6 +237,51 @@ local function RUNTIME_FileExists (Filename)
   local StatResult, ErrorMessage = fs_stat(Filename)
   local Exists = (StatResult and StatResult.type == "file")
   return Exists
+end
+
+-- Unlike os.open, RUNTIME_WriteFile supports UTF-8 named files on Windows
+-- On new file creation, Mode or RUNTIME_WRITE_DEFAULT_MODE will be used
+-- On overwriting file
+--    POSIX: the previous Mode will be preserved
+--  Windows: requested Mode
+local function RUNTIME_WriteFile (Filename, Data, OptionalMode)
+  -- local data
+  local Success
+  local ErrorString
+  -- Handle defaults
+  local FileMode = (OptionalMode or RUNTIME_WRITE_DEFAULT_MODE)
+  -- libuv is always binary mode. create if not exists, overwrite contents if exists
+  local fd = fs_open(Filename, "w", FileMode)
+  if fd then
+    -- A single write can store less than the whole buffer, so loop until done:
+    -- Success stays nil until the buffer is written or a failure is recorded
+    local Offset      = 0
+    local SizeInBytes = #Data
+    while (Success == nil) and (Offset < SizeInBytes) do
+      local Chunk = Data
+      -- In case the first write call actually didn't wrote all the needed bytes
+      -- We go with an unefficient Data:sub loop
+      if (Offset > 0) then
+        Chunk = sub(Data, (Offset + 1))
+      end
+      local BytesWritten, WriteErrorString = fs_write(fd, Chunk, Offset)
+      if (BytesWritten == nil) or (BytesWritten == 0) then
+        ErrorString = WriteErrorString
+        Success     = false
+      else
+        Offset = (Offset + BytesWritten)
+      end
+    end
+    if (Success == nil) then
+      Success = Offset
+    end
+    fs_close(fd)
+  else
+    ErrorString = format("Failed to open file for writing: %s", Filename)
+    Success     = false
+  end
+  -- Return value
+  return Success, ErrorString
 end
 
 local function RUNTIME_DeleteFile (Filename)
@@ -509,6 +563,7 @@ local PUBLIC_API = {
   -- Strings
   hassuffix    = STRING_HasSuffix,
   removesuffix = STRING_RemoveSuffix,
+  contains     = STRING_Contains,
   stringtrim   = STRING_Trim,
   formatsize   = STRING_FormatSize,
   tohex        = STRING_ToHex,
@@ -517,6 +572,7 @@ local PUBLIC_API = {
   makedirectory   = RUNTIME_MakeDirectory,
   directoryexists = RUNTIME_DirectoryExists,
   fileexists      = RUNTIME_FileExists,
+  writefile       = RUNTIME_WriteFile,
   listfiles       = RUNTIME_ListFiles,
   listdir         = RUNTIME_ListDirectory,
   deletefile      = RUNTIME_DeleteFile,

@@ -54,6 +54,7 @@
 local RawCom  = require("com.raw.win32.com")
 local ffi     = require("com.ffi")
 local Runtime = require("com.runtime")
+local Buffer  = require("com.buffer")
 local Win32   = require("com.win32")
 
 local format        = string.format
@@ -61,8 +62,8 @@ local append        = table.insert
 local unpack        = table.unpack
 local tointeger     = math.tointeger
 local floor         = math.floor
-local newbuffer     = Runtime.newbuffer
 local newidprovider = Runtime.newidprovider
+local newbuffer     = Buffer.newbuffer
 local utf8to16      = Win32.utf8to16
 local utf16to8      = Win32.utf16to8
 

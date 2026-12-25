@@ -2,17 +2,19 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local MiniZip = require("com.raw.minizipng")
-local Runtime = require("com.runtime")
+local MiniZip  = require("com.raw.minizipng")
+local Runtime  = require("com.runtime")
+local Buffer   = require("com.buffer")
+local Pathname = require("com.pathname")
 
 local format      = string.format
 local stderr      = io.stderr
-local newbuffer   = Runtime.newbuffer
-local newpathname = Runtime.newpathname
 local append      = Runtime.append
 local readfile    = Runtime.readfile
 local fileexists  = Runtime.fileexists
 local listfiles   = Runtime.listfiles
+local newbuffer   = Buffer.newbuffer
+local newpathname = Pathname.newpathname
 
 -- Stream objects
 local mz_stream_os_create = MiniZip.mz_stream_os_create

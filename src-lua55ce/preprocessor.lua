@@ -39,14 +39,15 @@
 --------------------------------------------------------------------------------
 
 local Runtime         = require("com.runtime")
+local Pathname        = require("com.pathname")
 local FfiCompiler     = require("ffi-compiler")
 local TextBlockEditor = require("text-block-editor")
 
 local format = string.format
 local concat = table.concat
 
-local newpathname      = Runtime.newpathname
 local readfile         = Runtime.readfile
+local newpathname      = Pathname.newpathname
 local GenerateBindings = FfiCompiler.GenerateBindings
 
 --------------------------------------------------------------------------------

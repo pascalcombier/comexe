@@ -11,17 +11,18 @@
 
 local Runtime  = require("com.runtime")
 local Template = require("string-template")
+local Pathname = require("com.pathname")
 
 local format = string.format
 local concat = table.concat
 local append = table.insert
 local sort   = table.sort
 
-local newpathname       = Runtime.newpathname
 local getparam          = Runtime.getparam
 local listfiles         = Runtime.listfiles
 local writefile         = Runtime.writefile
 local newstringtemplate = Template.newstringtemplate
+local newpathname       = Runtime.newpathname
 
 --------------------------------------------------------------------------------
 -- GLOBAL VARIABLES                                                           --

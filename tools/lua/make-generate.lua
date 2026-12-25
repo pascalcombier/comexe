@@ -8,8 +8,9 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime = require("com.runtime")
-local Model   = require("make-model")
+local Runtime  = require("com.runtime")
+local Model    = require("make-model")
+local Pathname = require("com.pathname")
 
 local format = string.format
 local gsub   = string.gsub
@@ -18,7 +19,7 @@ local append = table.insert
 local stderr = io.stderr
 
 local writefile   = Runtime.writefile
-local newpathname = Runtime.newpathname
+local newpathname = Pathname.newpathname
 
 --------------------------------------------------------------------------------
 -- PRIVATE FUNCTIONS                                                          --

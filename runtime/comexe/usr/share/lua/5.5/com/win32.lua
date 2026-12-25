@@ -28,6 +28,7 @@
 --------------------------------------------------------------------------------
 
 local Runtime = require("com.runtime")
+local Buffer  = require("com.buffer")
 local libffi  = require("com.ffi")
 
 local format = string.format
@@ -37,8 +38,8 @@ local byte   = string.byte
 local concat = table.concat
 
 local append    = Runtime.append
-local NewBuffer = Runtime.newbuffer
 local hasprefix = Runtime.hasprefix
+local NewBuffer = Buffer.newbuffer
 
 local NULL          = libffi.NULL
 local readstring    = libffi.readstring
@@ -198,8 +199,8 @@ end
 --------------------------------------------------------------------------------
 
 -- A single buffer for everything, set to 4 KiB for FormatMessage
-local BUFFER_SIZE = 4096
-local Buffer      = NewBuffer(BUFFER_SIZE)
+local BUFFER_SIZE  = 4096
+local SharedBuffer = NewBuffer(BUFFER_SIZE)
 
 -- Buffers reused in registry functions
 local PointerArray   = newarray(pointer, 1)
@@ -323,17 +324,17 @@ local MB_BUTTON = {
 local function WIN32_FormatMessage (ErrorCode)
   -- local data
   local Result
-  -- We don't call Buffer:ensurecapacity(BUFFER_SIZE) because we use a static 4
+  -- We don't call SharedBuffer:ensurecapacity(BUFFER_SIZE) because we use a static 4
   -- KiB buffer.
   local Flags = (FORMAT_MESSAGE_MAX_WIDTH_MASK | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS)
   -- Retrieve the actual C pointer
-  local BufferPointer = Buffer:getpointer(0)
+  local BufferPointer = SharedBuffer:getpointer(0)
   -- FormatMessageW returns the number of characters written, excluding the
   -- NULL. There is not clear way to remove newline characters.
   local CharWritten = FormatMessageW(Flags, NULL, ErrorCode, 0, BufferPointer, (BUFFER_SIZE // 2), NULL)
   -- Error handling
   if (CharWritten >= 1) then
-    local Utf16String = Buffer:read(1, (CharWritten * 2))
+    local Utf16String = SharedBuffer:read(1, (CharWritten * 2))
     local Utf8String  = WIN32_utf16to8(Utf16String)
     if Utf8String then
       -- Trim the string from FormatMessageW to avoid ending newline
@@ -395,8 +396,8 @@ local function WIN32_utf8toutf16 (StringUtf8)
     else
       -- Resize buffer if necessary and get data pointer
       local RequiredBytes = (RequiredChars * 2)
-      Buffer:ensurecapacity(RequiredBytes)
-      local DataPointer = Buffer:getpointer(0)
+      SharedBuffer:ensurecapacity(RequiredBytes)
+      local DataPointer = SharedBuffer:getpointer(0)
       -- Second call to perform the conversion, pass
       local WrittenChars = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, StringUtf8, -1, DataPointer, RequiredChars)
       if (WrittenChars == 0) then
@@ -408,7 +409,7 @@ local function WIN32_utf8toutf16 (StringUtf8)
         end
       else
         -- Convert into a Lua string, including 2 additional 0x00 (thanks to -1 in MultiByteToWideChar)
-        StringUtf16 = Buffer:read(1, (WrittenChars * 2))
+        StringUtf16 = SharedBuffer:read(1, (WrittenChars * 2))
       end
     end
   end
@@ -470,8 +471,8 @@ local function WIN32_utf16to8Impl (StringUtf16)
     else
       -- Resize buffer if necessary and get data pointer
       local TotalByteCount = (RequiredBytes + 1)
-      Buffer:ensurecapacity(TotalByteCount)
-      local DataPointer = Buffer:getpointer(0)
+      SharedBuffer:ensurecapacity(TotalByteCount)
+      local DataPointer = SharedBuffer:getpointer(0)
       -- Second call to perform the conversion using the same adjusted count
       local Written = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, StringUtf16, CharCount, DataPointer, TotalByteCount, NULL, false)
       if (Written == 0) then
@@ -483,7 +484,7 @@ local function WIN32_utf16to8Impl (StringUtf16)
         end
       else
         -- Convert into a Lua string without additional 0x00
-        StringUtf8 = Buffer:read(1, Written)
+        StringUtf8 = SharedBuffer:read(1, Written)
       end
     end
   end
@@ -620,8 +621,8 @@ local function KEY_MethodGetImpl (KeyObject, ValueNameUtf16)
       ResultType = (WIN32_REG_TYPE_NAMES[Type] or "UnknownType")
     else
       -- Retrieve data
-      Buffer:ensurecapacity(SizeInBytes)
-      local DataPointer = Buffer:getpointer(0)
+      SharedBuffer:ensurecapacity(SizeInBytes)
+      local DataPointer = SharedBuffer:getpointer(0)
       -- Call the Win32 RegQueryValueExW to retrieve the DATA
       Status = RegQueryValueExW(RawKey, ValueNameUtf16, NULL, OutTypePointer, DataPointer, OutSizePointer)
       -- Convert the data
@@ -630,7 +631,7 @@ local function KEY_MethodGetImpl (KeyObject, ValueNameUtf16)
         Type        = readvalue(OutTypePointer, 0, uint32)
         SizeInBytes = readvalue(OutSizePointer, 0, uint32)
         -- Convert
-        local RawData        = Buffer:read(1, SizeInBytes)
+        local RawData        = SharedBuffer:read(1, SizeInBytes)
         local ConvertedValue = REG_ConvertRawValue(RawData, Type)
         -- Set results
         ResultValue = ConvertedValue
@@ -678,52 +679,52 @@ local function KEY_MethodSet (KeyObject, ValueNameUtf8, Value, TypeStringUtf8)
     -- REG_SZ/REG_EXPAND_SZ are null-terminated string
     local ValueUtf8  = Value
     local ValueUtf16 = WIN32_utf8toutf16(ValueUtf8)
-    Buffer:write(ValueUtf16)
+    SharedBuffer:write(ValueUtf16)
     SizeInBytes = #ValueUtf16
   elseif (TypeValue == REG_MULTI_SZ) then
     local StringArray = Value
     assert(StringArray, format("Invalid multi-string value for %s: %q", TypeStringUtf8, tostring(Value)))
     local ValueUtf16 = REG_FormatMultiString(StringArray)
-    Buffer:write(ValueUtf16)
+    SharedBuffer:write(ValueUtf16)
     SizeInBytes = #ValueUtf16
   elseif (TypeValue == REG_BINARY) then
     local BinaryValue = Value
-    Buffer:write(BinaryValue)
+    SharedBuffer:write(BinaryValue)
     SizeInBytes = #BinaryValue
   elseif (TypeValue == REG_DWORD) then
     local Number = Value
     assert(Number, format("Invalid numeric value for %s: %q", TypeStringUtf8, tostring(Value)))
     local PackedString = pack("=I4", Number)
-    Buffer:write(PackedString)
+    SharedBuffer:write(PackedString)
     SizeInBytes = 4
   elseif (TypeValue == REG_DWORD_LITTLE_ENDIAN) then
     local Number = Value
     assert(Number, format("Invalid numeric value for %s: %q", TypeStringUtf8, tostring(Value)))
     local PackedString = pack("<I4", Number)
-    Buffer:write(PackedString)
+    SharedBuffer:write(PackedString)
     SizeInBytes = 4
   elseif (TypeValue == REG_DWORD_BIG_ENDIAN) then
     local Number = Value
     assert(Number, format("Invalid numeric value for %s: %q", TypeStringUtf8, tostring(Value)))
     local PackedString = pack(">I4", Number)
-    Buffer:write(PackedString)
+    SharedBuffer:write(PackedString)
     SizeInBytes = 4
   elseif (TypeValue == REG_QWORD) then
     local Number = Value
     assert(Number, format("Invalid numeric value for %s: %q", TypeStringUtf8, tostring(Value)))
     local PackedString = pack("=I8", Number)
-    Buffer:write(PackedString)
+    SharedBuffer:write(PackedString)
     SizeInBytes = 8
   elseif (TypeValue == REG_QWORD_LITTLE_ENDIAN) then
     local Number = Value
     assert(Number, format("Invalid numeric value for %s: %q", TypeStringUtf8, tostring(Value)))
     local PackedString = pack("<I8", Number)
-    Buffer:write(PackedString)
+    SharedBuffer:write(PackedString)
     SizeInBytes = 8
   end
   -- Need to get the actual data pointer late, because the buffer pointer
   -- returned by the raw buffer API may change when we write into it.
-  local DataPointer = Buffer:getpointer(0)
+  local DataPointer = SharedBuffer:getpointer(0)
   -- For REG_NONE, Win32 expects a NULL data pointer and size 0
   if (TypeValue == REG_NONE) then
     DataPointer = NULL
@@ -756,8 +757,8 @@ local function REG_ReadKeyValue (KeyObject, Index)
   -- Initial buffer size for value name
   local MAX_BUFFER      = 32767
   local MAX_BUFFER_CHAR = ((MAX_BUFFER // 2) - 1)
-  Buffer:ensurecapacity(MAX_BUFFER)
-  local NamePointer = Buffer:getpointer(0)
+  SharedBuffer:ensurecapacity(MAX_BUFFER)
+  local NamePointer = SharedBuffer:getpointer(0)
   -- Get pointers to integer from the shared array
   local OutCountPointer = IntegerArray:getpointer(1)
   local OutTypePointer  = IntegerArray:getpointer(2)
@@ -776,7 +777,7 @@ local function REG_ReadKeyValue (KeyObject, Index)
     -- type, this size includes any terminating null character or characters.
     -- Need to consider the ending 0x00 0x00 to the name buffer
     local NameSizeInBytes = ((NameLength + 1) * 2)
-    local ValueNameUtf16  = Buffer:read(1, NameSizeInBytes)
+    local ValueNameUtf16  = SharedBuffer:read(1, NameSizeInBytes)
     -- Convert the name for API users
     ValueNameUtf8 = WIN32_utf16to8(ValueNameUtf16)
     -- Simply reuse RegQueryValueExW to get the value from the name, discard ErrorString
@@ -824,8 +825,8 @@ local function KEY_MethodIterateKeys (KeyObject)
     BufferCharCount = (MaxSubKeyLen + 1)
     -- Ensure we have enough bytes in the shared buffer
     local BufferBytes = (BufferCharCount * 2)
-    Buffer:ensurecapacity(BufferBytes)
-    NamePointer = Buffer:getpointer(0)
+    SharedBuffer:ensurecapacity(BufferBytes)
+    NamePointer = SharedBuffer:getpointer(0)
   else
     SubKeyCount = 0
   end
@@ -842,7 +843,7 @@ local function KEY_MethodIterateKeys (KeyObject)
       if (ReturnValue == ERROR_SUCCESS) then
         local NameChars       = readvalue(OutCountPointer, 0, uint32)
         local NameSizeInBytes = ((NameChars + 1) * 2)
-        local NameUtf16       = Buffer:read(1, NameSizeInBytes)
+        local NameUtf16       = SharedBuffer:read(1, NameSizeInBytes)
         local NameUtf8        = WIN32_utf16to8(NameUtf16)
         -- Next key
         CurrentIndex = (CurrentIndex + 1)
@@ -1169,8 +1170,8 @@ local function WIN32_ExpandEnvironmentStrings (StringUtf8)
   else
     -- Allocate buffer, include terminator
     local RequiredBytes = (RequiredChars * 2)
-    Buffer:ensurecapacity(RequiredBytes)
-    local DataPointer = Buffer:getpointer(0)
+    SharedBuffer:ensurecapacity(RequiredBytes)
+    local DataPointer = SharedBuffer:getpointer(0)
     -- Perform the expansion
     local WrittenChars = ExpandEnvironmentStringsW(StringUtf16, DataPointer, RequiredChars)
     if (WrittenChars == 0) then
@@ -1183,7 +1184,7 @@ local function WIN32_ExpandEnvironmentStrings (StringUtf8)
     else
       if (WrittenChars <= RequiredChars) then
         -- Success: read WrittenChars wide characters (include terminating NUL)
-        local StringUtf16 = Buffer:read(1, (WrittenChars * 2))
+        local StringUtf16 = SharedBuffer:read(1, (WrittenChars * 2))
         -- Convert back to UTF-8
         Result, ErrorString = WIN32_utf16to8(StringUtf16)
       else
