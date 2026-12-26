@@ -19,8 +19,8 @@ local append = table.insert
 local sort   = table.sort
 
 local getparam          = Runtime.getparam
-local listfiles         = Runtime.listfiles
-local writefile         = Runtime.writefile
+local readfile          = Runtime.readfile
+local loadlua           = Runtime.loadlua
 local newstringtemplate = Template.newstringtemplate
 local newpathname       = Pathname.newpathname
 
@@ -28,7 +28,7 @@ local newpathname       = Pathname.newpathname
 -- GLOBAL VARIABLES                                                           --
 --------------------------------------------------------------------------------
 
-local MAKE_DEFAULT_FILELIST_NAME = "build-index.lua"
+local MAKE_DEFAULT_FILELIST_NAME = "project-index.lua"
 local MAKE_MARKER_NAME           = "auto-dir-ok"
 
 local EMPTY_LIST = {}
@@ -217,10 +217,6 @@ local function MAKE_BuildEnvironment (Context, Triple)
   return NewEnvironment
 end
 
-local function MAKE_NativePath (Pathname)
-  return newpathname(Pathname):convert("native")
-end
-
 local function MAKE_InternalDirName (Pathname)
   return newpathname(Pathname):getdirectory("internal")
 end
@@ -244,20 +240,21 @@ end
 -- DESCRIPTION LOADING                                                        --
 --------------------------------------------------------------------------------
 
-local function MAKE_LoadFile (Context, Filename)
-  local CacheKey     = MAKE_NativePath(Filename)
-  local CachedResult = Context.FileCache[CacheKey]
+local function MAKE_LoadFile (Context, Pathname)
+  local NativeFilename = Pathname:convert("native")
+  local CachedResult   = Context.FileCache[NativeFilename]
   if (not CachedResult) then
-    local Chunk, LoadErrorString = loadfile(Filename, "t", MAKE_Sandbox)
+    local Chunk, LoadErrorString = loadfile(NativeFilename, "t", MAKE_Sandbox)
     if (not Chunk) then
-      error(format("cannot load description %s: %s", Filename, LoadErrorString))
+      error(format("cannot load description %s: %s", NativeFilename, LoadErrorString))
     end
     local Success, Value = pcall(Chunk)
     if (not Success) then
-      error(format("description error in %s: %s", Filename, Value))
+      local ErrorValue = Value
+      error(format("description error in %s: %s", NativeFilename, ErrorValue))
     end
     CachedResult = Value
-    Context.FileCache[CacheKey] = CachedResult
+    Context.FileCache[NativeFilename] = CachedResult
   end
   return CachedResult
 end
@@ -371,10 +368,10 @@ local function MAKE_ValidateRule (Rule, Filename)
   if Rule.Preserve then
     assert((type(Rule.Preserve) == "boolean"), "rule Preserve must be a boolean")
   end
-  MAKE_RejectPaths(Rule.Outs,  "Outs")
-  MAKE_RejectPaths(Rule.Ins,   "Ins")
-  MAKE_RejectPaths(Rule.Needs, "Needs")
-  MAKE_RejectPaths(Rule.Trees, "Trees")
+  MAKE_RejectPaths(Rule.Outs,   "Outs")
+  MAKE_RejectPaths(Rule.Ins,    "Ins")
+  MAKE_RejectPaths(Rule.Needs,  "Needs")
+  MAKE_RejectPaths(Rule.Groups, "Groups")
 end
 
 local function MAKE_BuildRule (Context, Rule, Environment, Filename)
@@ -392,18 +389,18 @@ local function MAKE_BuildRule (Context, Rule, Environment, Filename)
     Outs     = Outs,
     Ins      = Rule.Ins,
     Needs    = Rule.Needs,
-    Trees    = Rule.Trees,
+    Groups   = Rule.Groups,
     Run      = Rule.Run,
     Preserve = Rule.Preserve,
   }
   -- Validate first, *then* expand, order is important
   MAKE_ValidateRule(NewRule, Filename)
   -- Expansion
-  NewRule.Outs  = MAKE_ExpandList(Context, NewRule.Outs,  Environment)
-  NewRule.Ins   = MAKE_ExpandList(Context, NewRule.Ins,   Environment)
-  NewRule.Needs = MAKE_ExpandList(Context, NewRule.Needs, Environment)
-  NewRule.Trees = MAKE_ExpandList(Context, NewRule.Trees, Environment)
-  NewRule.Run   = MAKE_ExpandList(Context, NewRule.Run,   Environment)
+  NewRule.Outs   = MAKE_ExpandList(Context, NewRule.Outs,   Environment)
+  NewRule.Ins    = MAKE_ExpandList(Context, NewRule.Ins,    Environment)
+  NewRule.Needs  = MAKE_ExpandList(Context, NewRule.Needs,  Environment)
+  NewRule.Groups = MAKE_ExpandList(Context, NewRule.Groups, Environment)
+  NewRule.Run    = MAKE_ExpandList(Context, NewRule.Run,    Environment)
   return NewRule
 end
 
@@ -441,11 +438,11 @@ local function MAKE_RuleSignature (Rule)
   local ItemSeparator  = "\x01"
   local FieldSeparator = "\x02"
   local Fields = {
-    concat(Rule.Outs,  ItemSeparator),
-    concat(Rule.Ins,   ItemSeparator),
-    concat(Rule.Needs, ItemSeparator),
-    concat(Rule.Trees, ItemSeparator),
-    concat(Rule.Run,   ItemSeparator),
+    concat(Rule.Outs,   ItemSeparator),
+    concat(Rule.Ins,    ItemSeparator),
+    concat(Rule.Needs,  ItemSeparator),
+    concat(Rule.Groups, ItemSeparator),
+    concat(Rule.Run,    ItemSeparator),
     tostring(Rule.Preserve)
   }
   local Signature = concat(Fields, FieldSeparator)
@@ -498,12 +495,12 @@ end
 -- PREREQUISITES                                                              --
 --------------------------------------------------------------------------------
 
-local function MAKE_ResolveTrees (FileList, Rule, Prerequisites)
-  local Trees = Rule.Trees
-  for Index, Tree in ipairs(Trees) do
-    local FileList = FileList[Tree]
-    assert(FileList, format("no entry for tree %q in the source file index", Tree))
-    for FileIndex, File in ipairs(FileList) do
+local function MAKE_ResolveGroups (FileList, Rule, Prerequisites)
+  local Groups = Rule.Groups
+  for Index, GroupName in ipairs(Groups) do
+    local GroupFiles = FileList[GroupName]
+    assert(GroupFiles, format("no entry for group %q in the project index", GroupName))
+    for FileIndex, File in ipairs(GroupFiles) do
       append(Prerequisites, File)
     end
   end
@@ -533,8 +530,8 @@ local function MAKE_BuildPrerequisites (Rule, FileList)
   for Index, Entry in ipairs(Rule.Ins) do
     append(Prerequisites, Entry)
   end
-  -- Source trees come from build-index.lua
-  MAKE_ResolveTrees(FileList, Rule, Prerequisites)
+  -- Source groups come from project-index.lua
+  MAKE_ResolveGroups(FileList, Rule, Prerequisites)
   -- Update rule
   Rule.Prerequisites = MAKE_RemoveDuplicates(Prerequisites)
 end
@@ -680,17 +677,18 @@ local function MAKE_InstantiatePasses (Context, RootFile, RootDescription, Tripl
       local Needed   = ((Scope == "ALL") or IsHostPass)
       if Needed then
         -- Load the ComponentDesc and get the Render function
-        local FullPath       = newpathname(RootDir, Filename):convert("internal")
-        local RenderFunction = MAKE_LoadFile(Context, FullPath)
-        assert((type(RenderFunction) == "function"), format("component must return a function: %s", FullPath))
+        local ComponentPath  = newpathname(Filename)
+        local FullPathname   = newpathname(RootDir, ComponentPath)
+        local RenderFunction = MAKE_LoadFile(Context, FullPathname)
+        assert((type(RenderFunction) == "function"), format("component must return a function: %s", FullPathname))
         -- Collect component's metadata
         -- Retrieve the component directory name (newpathname(""):getname() can return nil)
-        local ComponentDir  = MAKE_InternalDirName(Filename)
+        local ComponentDir  = ComponentPath:getdirectory("internal")
         local ComponentName = (newpathname(ComponentDir):getname() or "")
         local ComponentDict = { DIR = ComponentDir, NAME = ComponentName }
         local ComponentEnv  = MAKE_MergeHashMap(NewEnvironment, ComponentDict)
         -- Create a new component object
-        local Instance = MAKE_InstantiateComponent(Context, RenderFunction, ComponentEnv, FullPath)
+        local Instance = MAKE_InstantiateComponent(Context, RenderFunction, ComponentEnv, FullPathname)
         -- Register component's rules
         --  ComponentDescription.Rules EXAMPLE
         --
@@ -796,13 +794,6 @@ end
 -- FILE INDEX MANAGEMENT                                                      --
 --------------------------------------------------------------------------------
 
--- "dir/build.lua" -> "dir/build-index.lua"
-local function MAKE_NewIndexFilename (RootFilename)
-  local RootDir = MAKE_InternalDirName(RootFilename)
-  local NewPath = newpathname(RootDir, MAKE_DEFAULT_FILELIST_NAME)
-  return NewPath:convert("internal")
-end
-
 local function MAKE_ValidateFileList (FileList, IndexFilename)
   assert((type(FileList) == "table"), format("source file list must return a table: %s", IndexFilename))
   for Name, Files in pairs(FileList) do
@@ -814,152 +805,6 @@ local function MAKE_ValidateFileList (FileList, IndexFilename)
   end
 end
 
--- The index is pure Lua data, no access to Lua facilities so we use {}
-local function MAKE_LoadIndex (IndexFilename)
-  local NativeFilename         = MAKE_NativePath(IndexFilename)
-  local NewEnvironment         = {}
-  local Chunk, LoadErrorString = loadfile(NativeFilename, "t", NewEnvironment)
-  if (not Chunk) then
-    error(format("cannot load source file index %s: %s", IndexFilename, LoadErrorString))
-  end
-  local Success, FileList = pcall(Chunk)
-  if (not Success) then
-    error(format("source file index error in %s: %s", IndexFilename, FileList))
-  end
-  MAKE_ValidateFileList(FileList, IndexFilename)
-  return FileList
-end
-
--- Scan directories for "--build-index" and "--check-index"
-local function MAKE_ScanMonitoredDirs (Description, RootFilename)
-  local MonitoredDirs = Description.MonitoredDirs
-  assert((type(MonitoredDirs) == "table"), format("root description missing MonitoredDirs list: %s", RootFilename))
-  local FileList   = {} -- name -> sorted pathnames
-  local GroupOrder = {} -- names, in MonitoredDirs declaration order
-  for Index, Entry in ipairs(MonitoredDirs) do
-    local Name = Entry[1]
-    local Dir  = Entry[2]
-    assert((type(Name) == "string"), format("MonitoredDirs entry %d: name must be a string",      Index))
-    assert((type(Dir)  == "string"), format("MonitoredDirs entry %d: directory must be a string", Index))
-    local Files = FileList[Name]
-    if (not Files) then
-      Files = {}
-      FileList[Name] = Files
-      append(GroupOrder, Name)
-    end
-    -- local callbacks
-    local function CollectFile (FileName, FileType)
-      if (FileType ~= "directory") then
-        local NewPathname = newpathname(FileName):convert("internal")
-        append(Files, NewPathname)
-      end
-    end
-    -- Collect files to Files
-    local NativeDir = newpathname(Dir):convert("native")
-    local Success, ErrorString = listfiles(NativeDir, CollectFile)
-    assert(Success, format("cannot scan directory %s: %s", Dir, ErrorString))
-  end
-  -- Deterministism: sort every group
-  for Name, Files in pairs(FileList) do
-    sort(Files)
-  end
-  return FileList, GroupOrder
-end
-
-local function MAKE_RenderIndexFile (FileList, GroupOrder)
-  local Lines = {}
-  append(Lines, "-- GENERATED BY make-generate.lua --build-index")
-  append(Lines, "")
-  append(Lines, "local FILE_LIST = {")
-  for OrderIndex, GroupName in ipairs(GroupOrder) do
-    local Files = FileList[GroupName]
-    append(Lines, format("  %s = {", GroupName))
-    for FileIndex, FileName in ipairs(Files) do
-      append(Lines, format("    %q,", FileName))
-    end
-    append(Lines, "  },")
-  end
-  append(Lines, "}")
-  append(Lines, "")
-  append(Lines, "return FILE_LIST")
-  return concat(Lines, "\n")
-end
-
--- Used for --check-index
---
--- A = { a, b, c }
--- B = { b, d }
--- MAKE_MissingFrom(A, B) = { a, c }
-local function MAKE_MissingFrom (SetA, SetB)
-  local PresentInB = {}
-  local NewArray   = {}
-  for Index, ValueInB in ipairs(SetB or {}) do
-    PresentInB[ValueInB] = true
-  end
-  for Index, ValueInA in ipairs(SetA) do
-    if (not PresentInB[ValueInA]) then
-      append(NewArray, ValueInA)
-    end
-  end
-  return NewArray
-end
-
--- --build-index: scan MonitoredDirs and rewrite the file index
-local function MAKE_BuildIndex (RootFilename)
-  -- Create required objects
-  local NewContext           = MAKE_NewContext()
-  local RootDescription      = MAKE_LoadFile(NewContext, RootFilename)
-  local FileList, GroupOrder = MAKE_ScanMonitoredDirs(RootDescription, RootFilename)
-  local IndexFilename        = MAKE_NewIndexFilename(RootFilename)
-  -- Format the Lua file
-  local LuaIndexString = MAKE_RenderIndexFile(FileList, GroupOrder)
-  local Success, ErrorString = writefile(IndexFilename, LuaIndexString)
-  assert(Success, format("cannot write source file index %s: %s", IndexFilename, ErrorString))
-  return IndexFilename
-end
-
--- --check-index: report the changes
-local function MAKE_CheckIndex (RootFilename)
-  local NewContext           = MAKE_NewContext()
-  local RootDescription      = MAKE_LoadFile(NewContext, RootFilename)
-  local FileList, GroupOrder = MAKE_ScanMonitoredDirs(RootDescription, RootFilename)
-  local IndexFilename        = MAKE_NewIndexFilename(RootFilename)
-  local FileIndex            = MAKE_LoadIndex(IndexFilename)
-  local NewReport            = {}
-  -- One row per difference: { name, sign, path }
-  local function AddRows (Name, SignString, FileList)
-    for Index = 1, #FileList do
-      local NewReportLine = { Name, SignString, FileList[Index] }
-      append(NewReport, NewReportLine)
-    end
-  end
-  -- Both directions of one group
-  local function AddGroup (Name)
-    AddRows(Name, "+", MAKE_MissingFrom(FileList[Name],  FileIndex[Name]))
-    AddRows(Name, "-", MAKE_MissingFrom(FileIndex[Name], FileList[Name]))
-  end
-  -- Groups in declaration order
-  local Seen     = {}
-  local NewNames = {}
-  for Index = 1, #GroupOrder do
-    local GroupName = GroupOrder[Index]
-    Seen[GroupName] = true
-  end
-  for Name in pairs(FileIndex) do
-    if (not Seen[Name]) then
-      append(NewNames, Name)
-    end
-  end
-  sort(NewNames)
-  for Index = 1, #GroupOrder do
-    AddGroup(GroupOrder[Index])
-  end
-  for Index = 1, #NewNames do
-    AddGroup(NewNames[Index])
-  end
-  return NewReport, IndexFilename
-end
-
 --------------------------------------------------------------------------------
 -- MODEL ENTRY POINT                                                          --
 --------------------------------------------------------------------------------
@@ -967,11 +812,24 @@ end
 local function MAKE_NewBuild (RootFilename, OptionalHostTriple)
   -- Create new objects
   local NewContext      = MAKE_NewContext(OptionalHostTriple)
-  local RootDescription = MAKE_LoadFile(NewContext, RootFilename)
+  local RootPathname    = newpathname(RootFilename)
+  local RootDescription = MAKE_LoadFile(NewContext, RootPathname)
   -- Validate
   MAKE_ValidateRootDescription(RootDescription, RootFilename)
-  -- Attach the file index, always the one beside the root description
-  NewContext.FileList = MAKE_LoadIndex(MAKE_NewIndexFilename(RootFilename))
+  -- "dir/build.lua" -> "dir/project-index.lua"
+  local IndexPathname = RootPathname:setname(MAKE_DEFAULT_FILELIST_NAME)
+  local IndexFilename = IndexPathname:convert("native")
+  -- Load the file
+  local IndexSource, ReadErrorString = readfile(IndexFilename, "string")
+  if (not IndexSource) then
+    error(format("cannot load source file index %s: %s", IndexFilename, ReadErrorString))
+  end
+  -- Load the chunk
+  local ChunkName = format("@%s", IndexFilename)
+  local FileList  = loadlua(IndexSource, ChunkName)
+  -- Validate
+  MAKE_ValidateFileList(FileList, IndexFilename)
+  NewContext.FileList = FileList
   -- Create the model from description files
   local Triples  = MAKE_NormalizeTriples(NewContext, RootDescription)
   local NewModel = MAKE_BuildModel(NewContext, RootFilename, RootDescription, Triples)
@@ -984,9 +842,7 @@ end
 --------------------------------------------------------------------------------
 
 local PUBLIC_API = {
-  Build       = MAKE_NewBuild,
-  BuildIndex  = MAKE_BuildIndex,
-  CheckIndex  = MAKE_CheckIndex,
+  Build = MAKE_NewBuild,
 }
 
 return PUBLIC_API

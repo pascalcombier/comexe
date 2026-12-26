@@ -45,8 +45,8 @@ local DEFAULT_LEVEL = 9
 local CHUNK_SIZE    = (64 * 1024)
 local READ_MODE     = "r"
 
--- File index managed with --build-index
-local SOURCE_INDEX_NAME = "build-index.lua"
+-- Project file index, updated by tools/lua/update-project-index.lua
+local SOURCE_INDEX_NAME = "project-index.lua"
 
 --------------------------------------------------------------------------------
 -- UTILITIES                                                                  --

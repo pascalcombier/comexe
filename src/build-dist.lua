@@ -2,7 +2,7 @@
 -- INFORMATION                                                                --
 --------------------------------------------------------------------------------
 
--- Build bin/dist/lua55ce-<version>-<platform>.zip from build-index.lua
+-- Build bin/dist/lua55ce-<version>-<platform>.zip from project-index.lua
 --
 -- One archive + checksum file per platform
 -- Read the version directly from src/version.h
@@ -96,11 +96,11 @@ local function Render (Environment)
     local ChecksumFilename = format("%s.sha256", DistZipFilename)
     -- Main pack rule
     local PackRule = {
-      Needs = Archive.Needs,
-      Ins   = { Archive.Manifest, BuildToolFilename },
-      Trees = { "doc" },
-      Run   = { format("$P%s pack $P%s $OUT 9", BuildToolFilename, Archive.Manifest) },
-      Out   = DistZipFilename,
+      Needs  = Archive.Needs,
+      Ins    = { Archive.Manifest, BuildToolFilename },
+      Groups = { "doc" },
+      Run    = { format("$P%s pack $P%s $OUT 9", BuildToolFilename, Archive.Manifest) },
+      Out    = DistZipFilename,
     }
     -- lua55ce is used to compute checksums
     local HostLua55ceFilename = GetLua55ceFilename(Environment)

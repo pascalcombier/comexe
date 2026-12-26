@@ -2,11 +2,10 @@
 -- INFO                                                                       --
 --------------------------------------------------------------------------------
 
--- Test cases are just Lua files with the name prefixed by "test-" present in
--- the directory tests:
+-- Test files are coming from the cached top-level project-index.lua
 --
--- This file will iterate over all the files recursively and will spawn a new
--- process similar to "cd tests\function\dir && lua55ce test-function.lua"
+-- This file iterates over the test files and spawns a new process similar to
+-- "cd tests\function\dir && lua55ce test-function.lua"
 --
 -- The process return code 0 means success. This file will simply count the all
 -- the testfiles and how many process returned 0.
@@ -31,12 +30,32 @@ local getparam         = Runtime.getparam
 local contains         = Runtime.contains
 local hasprefix        = Runtime.hasprefix
 local splitcommandline = Runtime.splitcommandline
-local listfiles        = Runtime.listfiles
 
 local OS      = getparam("OS")
 local LuaExe  = getparam("LUA-EXE")
 local RootDir = getparam("ROOT-DIR")
 local FAST    = (arg[1] == "--fast")
+
+local ProjectRootPathname = newpathname(RootDir, "..")
+
+--------------------------------------------------------------------------------
+-- Load file list from project-index.lua                                      --
+--------------------------------------------------------------------------------
+
+local IndexPathname = newpathname(ProjectRootPathname, "project-index.lua")
+local IndexFilename = IndexPathname:convert("native")
+
+local IndexSource, ReadErrorString = Runtime.readfile(IndexFilename, "string")
+if (not IndexSource) then
+  error(format("cannot load %s: %s", IndexFilename, ReadErrorString))
+end
+
+local ChunkName    = format("@%s", IndexFilename)
+local ProjectIndex = Runtime.loadlua(IndexSource, ChunkName)
+
+-- Validate inputs
+assert(type(ProjectIndex)       == "table")
+assert(type(ProjectIndex.tests) == "table")
 
 --------------------------------------------------------------------------------
 -- REWORKED FROM RUNTIME_ExecuteCommand                                       --
@@ -113,12 +132,12 @@ local function ProcessTest (Pathname)
   return (ExitCode == 0), Command
 end
 
-local function ShouldSkipTest (Pathname)
+local function ShouldSkipTest (Filename)
   local Skip
   if (OS == "linux") then
-    Skip = contains(Pathname, "win32")
+    Skip = contains(Filename, "win32")
   elseif (OS == "windows") then
-    Skip = contains(Pathname, "linux")
+    Skip = contains(Filename, "linux")
   else
     Skip = false
   end
@@ -129,48 +148,45 @@ local function FindAndExecuteTestFiles ()
   -- local data
   local TestResults = {}
   local TestTimer   = Stopwatch.new()
-  -- Find callback
-  local function FindAndExecute (FullPath, Filetype)
-    if (Filetype == "file") then
-      local Pathname = newpathname(FullPath)
-      local Name, Basename, Extension = Pathname:getname()
-      -- Check if file is a test
-      if hasprefix(Name, "test-") and (Extension == "lua")
-        and (not ShouldSkipTest(FullPath))
-      then
-        if (FAST and contains(Name, "-perf")) then
-          append(TestResults, {
-            Skipped     = true,
-            Line        = FullPath,
-            ElapsedTime = 0,
-          })
-          print("SKIPPED", FullPath)
+  -- Iterate over the files
+  for Index, FilePath in ipairs(ProjectIndex.tests) do
+    local FilePathname = newpathname(ProjectRootPathname, FilePath)
+    local Filename     = FilePathname:convert("native")
+    local Name, Basename, Extension = FilePathname:getname()
+    -- Check if file is a test
+    if hasprefix(Name, "test-") and (Extension == "lua")
+      and (not ShouldSkipTest(Filename))
+    then
+      if (FAST and contains(Name, "-perf")) then
+        append(TestResults, {
+          Skipped     = true,
+          Line        = Filename,
+          ElapsedTime = 0,
+        })
+        print("SKIPPED", Filename)
+      else
+        print("PROCESS", Filename)
+        TestTimer:start()
+        local Success, Command = ProcessTest(FilePathname)
+        TestTimer:stop()
+        local ElapsedTime = TestTimer:elapsed()
+        TestTimer:reset()
+        -- Result
+        local NewTestResult = {
+          Passed      = Success,
+          Line        = Filename,
+          Command     = Command,
+          ElapsedTime = ElapsedTime,
+        }
+        append(TestResults, NewTestResult)
+        if Success then
+          print("PASSED", Filename)
         else
-          print("PROCESS", FullPath)
-          TestTimer:start()
-          local Success, Command = ProcessTest(Pathname)
-          TestTimer:stop()
-          local ElapsedTime = TestTimer:elapsed()
-          TestTimer:reset()
-          -- Result
-          local NewTestResult = {
-            Passed      = Success,
-            Line        = FullPath,
-            Command     = Command,
-            ElapsedTime = ElapsedTime,
-          }
-          append(TestResults, NewTestResult)
-          if Success then
-            print("PASSED", FullPath)
-          else
-            print("FAILED", FullPath)
-          end
+          print("FAILED", Filename)
         end
       end
     end
   end
-  -- Start the find command
-  listfiles(RootDir, FindAndExecute)
   -- Return result
   return TestResults
 end
