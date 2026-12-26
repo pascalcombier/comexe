@@ -14,6 +14,7 @@
 local Runtime = require("comexe.runtime")
 
 local readfile = Runtime.readfile
+local loadlua  = Runtime.loadlua
 local format   = string.format
 local append   = table.insert
 
@@ -58,6 +59,29 @@ local function ReadVersion ()
   return Version
 end
 
+local function ReadManifestFiles (ManifestFilename)
+  -- Read file to string
+  local ManifestContent, ReadErrorString = readfile(ManifestFilename, "string")
+  if (not ManifestContent) then
+    error(format("cannot load %s: %s", ManifestFilename, ReadErrorString))
+  end
+  -- Execute Lua chunk
+  local ChunkName = format("@%s", ManifestFilename)
+  local Entries   = loadlua(ManifestContent, ChunkName)
+  -- Validate result
+  assert((type(Entries) == "table"), format("invalid format: %s", ManifestFilename))
+  -- Collect files from manifest
+  local Files = {}
+  for Index = 1, #Entries do
+    local Entry = Entries[Index]
+    if Entry.File then
+      append(Files, Entry.File)
+    end
+  end
+  -- Return value
+  return Files
+end
+
 -- We will simply use lua55ce -x --checksum
 local function GetLua55ceFilename (Environment)
   local Extension
@@ -94,10 +118,12 @@ local function Render (Environment)
     local DistZipName      = format("lua55ce-%s-%s.zip", Version, Archive.Suffix)
     local DistZipFilename  = format("%s/%s", DistDirectory, DistZipName)
     local ChecksumFilename = format("%s.sha256", DistZipFilename)
+    local ManifestFiles    = ReadManifestFiles(Archive.Manifest)
+    local ToolInputs       = { Archive.Manifest, BuildToolFilename }
     -- Main pack rule
     local PackRule = {
       Needs  = Archive.Needs,
-      Ins    = { Archive.Manifest, BuildToolFilename },
+      Ins    = merge(ToolInputs, ManifestFiles),
       Groups = { "doc" },
       Run    = { format("$P%s pack $P%s $OUT 9", BuildToolFilename, Archive.Manifest) },
       Out    = DistZipFilename,
