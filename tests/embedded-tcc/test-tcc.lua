@@ -9,7 +9,8 @@ local ReturnCode = RunTccExe("-vv", InputFile, "-o", OutputFile)
 
 if (ReturnCode == 0) then
   local Success, ExitType, ExitCode = os.execute(OutputFile)
-  if not Success then
+  Runtime.deletefile(OutputFile)
+  if (not Success) then
     os.exit(ExitCode)
   end
 else
