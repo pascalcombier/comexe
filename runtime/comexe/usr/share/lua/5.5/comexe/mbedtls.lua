@@ -9,8 +9,8 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local RawMbedtls = require("com.raw.mbedtls")
-local Runtime    = require("com.runtime")
+local RawMbedtls = require("comexe.raw.mbedtls")
+local Runtime    = require("comexe.runtime")
 local uv         = require("luv")
 
 local format = string.format

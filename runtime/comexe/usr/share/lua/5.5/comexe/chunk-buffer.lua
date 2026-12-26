@@ -9,7 +9,7 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Runtime = require("com.runtime")
+local Runtime = require("comexe.runtime")
 
 local find   = string.find
 local sub    = string.sub

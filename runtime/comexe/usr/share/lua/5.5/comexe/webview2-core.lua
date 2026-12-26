@@ -2,10 +2,10 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local libffi  = require("com.ffi")
-local win32   = require("com.win32")
-local easycom = require("com.win32.easycom")
-local runtime = require("com.runtime")
+local libffi  = require("comexe.ffi")
+local win32   = require("comexe.win32")
+local easycom = require("comexe.win32.easycom")
+local runtime = require("comexe.runtime")
 local Json    = require("dkjson")
 
 -- For base64 screenshot decoding

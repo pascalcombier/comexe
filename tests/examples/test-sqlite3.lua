@@ -1,4 +1,4 @@
-local sqlite3 = require("com.sqlite3")
+local sqlite3 = require("comexe.sqlite3")
 
 -- Open in-memory database
 local Database, ErrorString = sqlite3.open(":memory:")

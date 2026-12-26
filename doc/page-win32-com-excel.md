@@ -22,7 +22,7 @@
 
 # Overview
 
-The module `com.win32.easycom` exposes an API to control other programs through COM Automation: Microsoft Excel, Word, PowerPoint, etc. This module is Windows-only. Each application exposes its objects under a `ProgID`:
+The module `comexe.win32.easycom` exposes an API to control other programs through COM Automation: Microsoft Excel, Word, PowerPoint, etc. This module is Windows-only. Each application exposes its objects under a `ProgID`:
 
 | Application          | ProgID                   | Documentation                                                                                   |
 |----------------------|--------------------------|-------------------------------------------------------------------------------------------------|
@@ -39,8 +39,8 @@ Many more COM components are available. This page focuses on Microsoft Excel and
 `newobject(ProgId)` creates an instance of a registered COM class from its ProgID, or returns `nil` if the class is not registered. The returned object wraps an `IDispatch` interface.
 
 ```lua
-local EasyCom = require("com.win32.easycom")
-local Win32   = require("com.win32")
+local EasyCom = require("comexe.win32.easycom")
+local Win32   = require("comexe.win32")
 
 local Excel = EasyCom.newobject("Excel.Application")
 

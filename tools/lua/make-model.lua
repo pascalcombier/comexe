@@ -9,9 +9,9 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime  = require("com.runtime")
+local Runtime  = require("comexe.runtime")
+local Pathname = require("comexe.pathname")
 local Template = require("string-template")
-local Pathname = require("com.pathname")
 
 local format = string.format
 local concat = table.concat
@@ -21,8 +21,8 @@ local sort   = table.sort
 local getparam          = Runtime.getparam
 local readfile          = Runtime.readfile
 local loadlua           = Runtime.loadlua
-local newstringtemplate = Template.newstringtemplate
 local newpathname       = Pathname.newpathname
+local newstringtemplate = Template.newstringtemplate
 
 --------------------------------------------------------------------------------
 -- GLOBAL VARIABLES                                                           --

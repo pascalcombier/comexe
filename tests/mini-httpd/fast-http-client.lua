@@ -24,7 +24,7 @@
 local socket      = require("socket")
 local ssl         = require("ssl")
 local url         = require("socket.url")
-local MiniHttpLib = require("com.mini-httpd-lib")
+local MiniHttpLib = require("comexe.mini-httpd-lib")
 
 local format = string.format
 local concat = table.concat

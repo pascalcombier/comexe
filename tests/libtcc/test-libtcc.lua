@@ -1,5 +1,5 @@
 local tcc     = require("libtcc")
-local Runtime = require("com.runtime")
+local Runtime = require("comexe.runtime")
 
 for Key, Value in pairs(tcc) do
   print(Key, Value)

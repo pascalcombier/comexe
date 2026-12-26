@@ -2,9 +2,9 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Runtime     = require("com.runtime")
-local ComPathname = require("com.pathname")
-local reporter    = require("com.test.reporter")
+local Runtime     = require("comexe.runtime")
+local ComPathname = require("comexe.pathname")
+local reporter    = require("comexe.test.reporter")
 
 local newpathname = ComPathname.newpathname
 

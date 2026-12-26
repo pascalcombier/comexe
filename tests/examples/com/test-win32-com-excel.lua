@@ -1,4 +1,4 @@
-local EasyCom = require("com.win32.easycom")
+local EasyCom = require("comexe.win32.easycom")
 
 local Filename = "test-win32-excel.xlsx"
 local Excel    = EasyCom.newobject("Excel.Application")

@@ -35,6 +35,6 @@
 -- EXAMPLE OF USE                                                             --
 --------------------------------------------------------------------------------
 
-local Module = require("com.ssl")
+local Module = require("comexe.ssl")
 
 return Module

@@ -127,7 +127,7 @@ end
 -- Working Win32 window example in Lua using libffi                           --
 --------------------------------------------------------------------------------
 
-local LibFFI = require("com.ffi")
+local LibFFI = require("comexe.ffi")
 
 local NULL    = LibFFI.NULL
 local void    = LibFFI.void

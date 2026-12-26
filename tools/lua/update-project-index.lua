@@ -11,8 +11,8 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime  = require("com.runtime")
-local Pathname = require("com.pathname")
+local Runtime  = require("comexe.runtime")
+local Pathname = require("comexe.pathname")
 local Serpent  = require("serpent")
 
 local format      = string.format

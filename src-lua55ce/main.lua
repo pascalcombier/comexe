@@ -14,7 +14,7 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime     = require("com.runtime")
+local Runtime     = require("comexe.runtime")
 local TrivialRepl = require("trivial-repl")
 local Commands    = require("extended-commands")
 

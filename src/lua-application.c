@@ -1113,22 +1113,22 @@ static int luaopen_runtime (lua_State *LuaState)
 
 static void APP_PreloadLibraries (lua_State *LuaState)
 {
-  APP_RegisterPreload(LuaState, "com.raw.runtime",       luaopen_runtime);
-  APP_RegisterPreload(LuaState, "com.thread",            luaopen_threads);
-  APP_RegisterPreload(LuaState, "com.event",             luaopen_events);
-  APP_RegisterPreload(LuaState, "com.raw.buffer",        luaopen_buffer);
-  APP_RegisterPreload(LuaState, "com.raw.minizipng",     luaopen_minizipng);
-  APP_RegisterPreload(LuaState, "com.raw.libffi",        luaopen_libffiraw);
-  APP_RegisterPreload(LuaState, "com.raw.mbedtls",       luaopen_mbedtls_raw);
-  APP_RegisterPreload(LuaState, "luv",                   luaopen_luv);
-  APP_RegisterPreload(LuaState, "socket.core",           luaopen_socket_core);
-  APP_RegisterPreload(LuaState, "mime.core",             luaopen_mime_core);
-  APP_RegisterPreload(LuaState, "mbedtls",               luaopen_mbedtls);
-  APP_RegisterPreload(LuaState, "lpeg",                  luaopen_lpeg);
+  APP_RegisterPreload(LuaState, "comexe.raw.runtime",       luaopen_runtime);
+  APP_RegisterPreload(LuaState, "comexe.thread",            luaopen_threads);
+  APP_RegisterPreload(LuaState, "comexe.event",             luaopen_events);
+  APP_RegisterPreload(LuaState, "comexe.raw.buffer",        luaopen_buffer);
+  APP_RegisterPreload(LuaState, "comexe.raw.minizipng",     luaopen_minizipng);
+  APP_RegisterPreload(LuaState, "comexe.raw.libffi",        luaopen_libffiraw);
+  APP_RegisterPreload(LuaState, "comexe.raw.mbedtls",       luaopen_mbedtls_raw);
+  APP_RegisterPreload(LuaState, "luv",                      luaopen_luv);
+  APP_RegisterPreload(LuaState, "socket.core",              luaopen_socket_core);
+  APP_RegisterPreload(LuaState, "mime.core",                luaopen_mime_core);
+  APP_RegisterPreload(LuaState, "mbedtls",                  luaopen_mbedtls);
+  APP_RegisterPreload(LuaState, "lpeg",                     luaopen_lpeg);
 
 #ifdef _WIN32
-  APP_RegisterPreload(LuaState, "com.raw.win32.com",     luaopen_wincom_raw);
-  APP_RegisterPreload(LuaState, "com.raw.win32.service", luaopen_service);
+  APP_RegisterPreload(LuaState, "comexe.raw.win32.com",     luaopen_wincom_raw);
+  APP_RegisterPreload(LuaState, "comexe.raw.win32.service", luaopen_service);
 #endif
 
   /* Some package might leave some things on the stack */

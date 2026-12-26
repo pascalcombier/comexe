@@ -89,7 +89,7 @@ Those are described in the following chapters.
 `FfiDeclarations(FunctionName, LibVariable)`
 
 - **`FunctionName`** is the name of the generated bind function (`BindLibrary`)
-- **`LibVariable`** is the name of the variable containing libffi (from `require("com.ffi")`)
+- **`LibVariable`** is the name of the variable containing libffi (from `require("comexe.ffi")`)
 
 ## Output file
 
@@ -120,7 +120,7 @@ end
 ## Complete example
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 -- @BEGIN FfiDeclarations("BindLibrary", "libffi")
 -- int puts(const char *s);
@@ -158,7 +158,7 @@ puts("Hello, world!")
 `FfiHeader(FunctionName, LibVariable, File)`
 
 - **`FunctionName`** is the name of the generated bind function (`BindLibrary`)
-- **`LibVariable`** is the name of the variable containing libffi (from `require("com.ffi")`)
+- **`LibVariable`** is the name of the variable containing libffi (from `require("comexe.ffi")`)
 - **`File`** is the path to a C header file
 
 ## Output file
@@ -194,7 +194,7 @@ end
 ## Complete example
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 -- @BEGIN FfiHeader("BindLibrary", "libffi", "tiny-libc.h")
 -- @OUTPUT

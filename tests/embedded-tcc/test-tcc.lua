@@ -1,5 +1,5 @@
 local LibTcc  = require("libtcc")
-local Runtime = require("com.runtime")
+local Runtime = require("comexe.runtime")
 
 local InputFile  = Runtime.getrelativepath("hello.c")
 local OutputFile = Runtime.getrelativepath("hello.exe")

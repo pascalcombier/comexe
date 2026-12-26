@@ -20,7 +20,7 @@
 --
 -- INIT
 --
--- local webview = require("com.webview2")
+-- local webview = require("comexe.webview2")
 -- webview.init()
 --
 --
@@ -50,11 +50,11 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local libffi  = require("com.ffi")
-local win32   = require("com.win32")
-local event   = require("com.event")
-local runtime = require("com.runtime")
-local Core    = require("com.webview2-core")
+local libffi  = require("comexe.ffi")
+local win32   = require("comexe.win32")
+local event   = require("comexe.event")
+local runtime = require("comexe.runtime")
+local Core    = require("comexe.webview2-core")
 
 local utf8to16       = win32.utf8to16
 local stringpointer  = libffi.stringpointer

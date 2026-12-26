@@ -2,8 +2,8 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local webview = require("com.webview2")
-local win32   = require("com.win32")
+local webview = require("comexe.webview2")
+local win32   = require("comexe.win32")
 
 local format = string.format
 

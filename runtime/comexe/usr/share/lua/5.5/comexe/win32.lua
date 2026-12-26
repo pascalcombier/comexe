@@ -27,9 +27,9 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime = require("com.runtime")
-local Buffer  = require("com.buffer")
-local libffi  = require("com.ffi")
+local Runtime = require("comexe.runtime")
+local Buffer  = require("comexe.buffer")
+local libffi  = require("comexe.ffi")
 
 local format = string.format
 local pack   = string.pack

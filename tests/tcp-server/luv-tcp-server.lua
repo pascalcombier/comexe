@@ -15,9 +15,9 @@
 local luv         = require("luv")
 local mbedtls     = require("mbedtls")
 local Ssl         = require("mbedtls.ssl")
-local Runtime     = require("com.runtime")
+local Runtime     = require("comexe.runtime")
 local SafeSocket  = require("safe-socket")
-local chunkbuffer = require("com.chunk-buffer")
+local chunkbuffer = require("comexe.chunk-buffer")
 
 local format         = string.format
 local newchunkbuffer = chunkbuffer.newchunkbuffer

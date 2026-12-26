@@ -94,9 +94,9 @@ const char *sqlite3_errmsg (void *db);
 
 ## Generating the bindings
 
-The declarations are collected into the header [sqlite3.h](../runtime/comexe/usr/share/lua/5.5/com/sqlite3.h). Then some boilerplate code is required to generate the FFI code.
+The declarations are collected into the header [sqlite3.h](../runtime/comexe/usr/share/lua/5.5/comexe/sqlite3.h). Then some boilerplate code is required to generate the FFI code.
 
-**[sqlite3.lua](../runtime/comexe/usr/share/lua/5.5/com/sqlite3.lua)**
+**[sqlite3.lua](../runtime/comexe/usr/share/lua/5.5/comexe/sqlite3.lua)**
 
 ```lua
 -- @BEGIN FfiHeader("BindLibrary", "libffi", "sqlite3.h")
@@ -107,7 +107,7 @@ The declarations are collected into the header [sqlite3.h](../runtime/comexe/usr
 The [preprocessor](./comexe-reference-preprocessor.md) generates the code making `C` functions callable from Lua:
 
 ```console
-lua55ce.exe -x --preprocess runtime/comexe/usr/share/lua/5.5/com/sqlite3.lua
+lua55ce.exe -x --preprocess runtime/comexe/usr/share/lua/5.5/comexe/sqlite3.lua
 ```
 
 The block now contains the generated bindings:
@@ -271,7 +271,7 @@ Resources are cleaned up automatically by the garbage collector.
 Load the shared library and use the bindings:
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 -- @BEGIN FfiHeader("BindLibrary", "libffi", "sqlite3.h")
 -- @OUTPUT
@@ -563,4 +563,4 @@ end
 
 # Full listing
 
-The complete module is at **[sqlite3.lua](../runtime/comexe/usr/share/lua/5.5/com/sqlite3.lua)**. It is intended to be used with the test **[test-sqlite3.lua](../tests/examples/test-sqlite3.lua)**
+The complete module is at **[sqlite3.lua](../runtime/comexe/usr/share/lua/5.5/comexe/sqlite3.lua)**. It is intended to be used with the test **[test-sqlite3.lua](../tests/examples/test-sqlite3.lua)**

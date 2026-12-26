@@ -101,8 +101,8 @@ void BUILDTOOL_BootLibraries (struct lua_State *LuaState)
   luaL_openlibs(LuaState);
 
   /* Load C libraries */
-  APP_RegisterPreload(LuaState, "com.raw.minizipng", luaopen_minizipng);
-  APP_RegisterPreload(LuaState, "luv",               luaopen_luv);
+  APP_RegisterPreload(LuaState, "comexe.raw.minizipng", luaopen_minizipng);
+  APP_RegisterPreload(LuaState, "luv",                  luaopen_luv);
 
   /* Load Lua runtime */
   luaL_requiref(LuaState, "buildtool-file-ops", BUILDTOOL_LoadFileOps, 0);

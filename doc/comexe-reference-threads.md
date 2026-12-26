@@ -2,8 +2,8 @@
 
 * [Overview](#overview)
 * [Example](#example)
-* [Functions in module com.thread](#functions-in-module-comthread)
-* [Functions in module com.event](#functions-in-module-comevent)
+* [Functions in module comexe.thread](#functions-in-module-comexethread)
+* [Functions in module comexe.event](#functions-in-module-comexeevent)
 * [Technical notes](#technical-notes)
 
 # Overview
@@ -11,8 +11,8 @@
 ComEXE multithreading uses **OS-level native threads**, not green threads or coroutines. Each thread runs its **own Lua interpreter** and communicates with other threads through **an event system**. Every thread has its own event queue, and queued events are processed in FIFO order. The event system is **asynchronous**, so a thread can post an event, but there is no guarantee when it will be processed.
 
 ```lua
-local Thread = require("com.thread")
-local Event  = require("com.event")
+local Thread = require("comexe.thread")
+local Event  = require("comexe.event")
 ```
 
 **Threads are created with `Thread.create`**:
@@ -72,8 +72,8 @@ Event.runloop() -- Allow received events to be processed
 **An event handler typically stops the loop by calling `Event.stoploop`**:
 
 ```lua
-local Thread = require("com.thread")
-local Event  = require("com.event")
+local Thread = require("comexe.thread")
+local Event  = require("comexe.event")
 
 -- Event called when my-thread.lua exits
 function EventMyThreadExit (ThreadId)
@@ -112,7 +112,7 @@ sequenceDiagram
 **[my-thread.lua](../tests/examples/thread/my-thread.lua)**
 
 ```lua title="my-thread.lua"
-local Event = require("com.event")
+local Event = require("comexe.event")
 
 function EventDoSomething (...)
   print("EventDoSomething", ...)
@@ -132,8 +132,8 @@ print("my-thread closed")
 ```lua title="test-doc-main-thread.lua"
 local uv = require("luv")
 
-local Thread = require("com.thread")
-local Event  = require("com.event")
+local Thread = require("comexe.thread")
+local Event  = require("comexe.event")
 
 -- Called when my-thread.lua exits
 function EventMyThreadExit (ThreadId)
@@ -164,7 +164,7 @@ my-thread closed
 test-doc-main-thread closed
 ```
 
-# Functions in module com.thread
+# Functions in module comexe.thread
 
 | Function                                   | Description                                                                                                                                                                         |
 |--------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -173,7 +173,7 @@ test-doc-main-thread closed
 | `Thread.getname()`                         | Return the current thread module name as a string. Returns `"main"` for the main thread.                                                                                            |
 | `Thread.join(ThreadId)`                    | Wait for a thread to exit. Returns `true` if the join succeeds, or `false` if the thread ID is invalid.                                                                             |
 
-# Functions in module com.event
+# Functions in module comexe.event
 
 | Function                               | Description                                                                                                                                                                                |
 |----------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

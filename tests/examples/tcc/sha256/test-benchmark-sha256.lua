@@ -11,10 +11,10 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Runtime   = require("com.runtime")
-local Mbedtls   = require("com.mbedtls")
-local Tcc       = require("com.tcc")
-local Stopwatch = require("com.test.stopwatch")
+local Runtime   = require("comexe.runtime")
+local Mbedtls   = require("comexe.mbedtls")
+local Tcc       = require("comexe.tcc")
+local Stopwatch = require("comexe.test.stopwatch")
 
 local format = string.format
 local min    = math.min

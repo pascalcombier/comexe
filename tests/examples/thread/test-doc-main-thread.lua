@@ -1,7 +1,7 @@
 local uv = require("luv")
 
-local Thread = require("com.thread")
-local Event  = require("com.event")
+local Thread = require("comexe.thread")
+local Event  = require("comexe.event")
 
 -- Called when my-thread.lua exits
 function EventMyThreadExit (ThreadId)

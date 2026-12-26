@@ -9,8 +9,8 @@
 -- MODULE IMPORTS                                                             --
 --------------------------------------------------------------------------------
 
-local RawRuntime = require("com.raw.runtime")
-local Pathname   = require("com.pathname")
+local RawRuntime = require("comexe.raw.runtime")
+local Pathname   = require("comexe.pathname")
 local uv         = require("luv")
 
 local format          = string.format

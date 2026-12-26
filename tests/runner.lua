@@ -18,9 +18,9 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Pathname  = require("com.pathname")
-local Runtime   = require("com.runtime")
-local Stopwatch = require("com.test.stopwatch")
+local Pathname  = require("comexe.pathname")
+local Runtime   = require("comexe.runtime")
+local Stopwatch = require("comexe.test.stopwatch")
 local uv        = require("luv")
 
 local format           = string.format
@@ -66,7 +66,7 @@ local read_start = uv.read_start
 local run        = uv.run
 local spawn      = uv.spawn
 
--- Evolved from runtime\comexe\usr\share\lua\5.5\com\runtime.lua
+-- Evolved from runtime\comexe\usr\share\lua\5.5\comexe\runtime.lua
 -- Differences:
 -- output to stdout/stderr instead of collecting the output into table
 -- No stdin support

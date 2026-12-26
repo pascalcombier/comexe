@@ -31,9 +31,9 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local runtime      = require("com.runtime")
-local libffi       = require("com.raw.libffi")
-local ffistructure = require("com.ffi-structure")
+local runtime      = require("comexe.runtime")
+local libffi       = require("comexe.raw.libffi")
+local ffistructure = require("comexe.ffi-structure")
 
 local append     = table.insert
 local format     = string.format

@@ -19,16 +19,15 @@
 -- MODULE IMPORTS                                                             --
 --------------------------------------------------------------------------------
 
-local Runtime  = require("com.runtime")
-local win32    = require("com.win32")
+local Runtime  = require("comexe.runtime")
+local win32    = require("comexe.win32")
+local reporter = require("comexe.test.reporter")
 local uv       = require("luv")
-local reporter = require("com.test.reporter")
 
 local format = string.format
 local byte   = string.byte
 
-local tohex = Runtime.tohex
-
+local tohex    = Runtime.tohex
 local utf8to16 = win32.utf8to16
 local utf16to8 = win32.utf16to8
 

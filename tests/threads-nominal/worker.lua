@@ -1,4 +1,4 @@
-local Runtime = require("com.runtime")
+local Runtime = require("comexe.runtime")
 
 local function WAIT_SECONDS (Seconds)
   local TimeoutMs = (Seconds * 1000)

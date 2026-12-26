@@ -2,7 +2,7 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 local format = string.format
 

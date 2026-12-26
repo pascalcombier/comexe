@@ -2,8 +2,8 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Runtime        = require("com.runtime")
-local Event          = require("com.event")
+local Runtime        = require("comexe.runtime")
+local Event          = require("comexe.event")
 local Copas          = require("copas")
 local copashttp      = require("copas.http")
 local sockethttp     = require("socket.http")

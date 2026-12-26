@@ -780,9 +780,9 @@ static const struct luaL_Reg TCC_FUNCTIONS[] =
 
 int luaopen_libtcc (lua_State *LuaState)
 {
-  /* Load UIO module via require("com.uio") */
+  /* Load UIO module via require("comexe.uio") */
   lua_getglobal(LuaState, "require");
-  lua_pushstring(LuaState, "com.uio");
+  lua_pushstring(LuaState, "comexe.uio");
   lua_pcall(LuaState, 1, 1, 0);
 
   lua_getfield(LuaState, -1, "open");

@@ -79,7 +79,7 @@ local CS_VREDRAW = 1
 The Win32 API is split across several DLLs. All declarations go in one header, so we maintain only one binding. Load the DLLs and use the bindings:
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 -- @BEGIN FfiHeader("BindLibrary", "libffi", "tiny-win32.h")
 -- @OUTPUT

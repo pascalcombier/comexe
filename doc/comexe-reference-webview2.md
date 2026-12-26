@@ -49,8 +49,8 @@ This module provides an interface to [Microsoft's WebView2](https://developer.mi
 `webview.init` must be called first:
 
 ```lua
-local webview = require("com.webview2")
-local win32   = require("com.win32")
+local webview = require("comexe.webview2")
+local win32   = require("comexe.win32")
 
 local Success, ErrorString = webview.init("C:\\MyAppUserDataFolder")
 if (not Success) then

@@ -2,9 +2,9 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local libffi = require("com.raw.libffi")
+local libffi = require("comexe.raw.libffi")
+local ffi    = require("comexe.ffi")
 local libtcc = require("libtcc")
-local ffi    = require("com.ffi")
 
 assert(libffi)
 assert(libtcc)

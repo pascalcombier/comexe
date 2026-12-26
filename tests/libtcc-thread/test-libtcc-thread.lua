@@ -14,11 +14,11 @@
 -- IMPORT FUNCTIONS                                                           --
 --------------------------------------------------------------------------------
 
-local LibFfi  = require("com.raw.libffi")
+local LibFfi  = require("comexe.raw.libffi")
+local Thread  = require("comexe.thread")
+local Event   = require("comexe.event")
+local Runtime = require("comexe.runtime")
 local LibTcc  = require("libtcc")
-local Thread  = require("com.thread")
-local Event   = require("com.event")
-local Runtime = require("com.runtime")
 
 local EventLoopRunOnce = Event.runonce
 

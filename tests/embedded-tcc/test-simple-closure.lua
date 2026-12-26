@@ -12,7 +12,7 @@
 --------------------------------------------------------------------------------
 
 local LibTcc = require("libtcc")
-local LibFfi = require("com.raw.libffi")
+local LibFfi = require("comexe.raw.libffi")
 
 local tcc_new             = LibTcc.tcc_new
 local tcc_set_output_type = LibTcc.tcc_set_output_type

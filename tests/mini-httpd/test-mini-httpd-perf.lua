@@ -2,12 +2,13 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Runtime    = require("com.runtime")
-local MiniHttpd  = require("com.mini-httpd")
+local Runtime    = require("comexe.runtime")
+local MiniHttpd  = require("comexe.mini-httpd")
+local Thread     = require("comexe.thread")
+local Event      = require("comexe.event")
+local Stopwatch  = require("comexe.test.stopwatch")
+
 local HelloHttpd = require("hello-httpd")
-local Thread     = require("com.thread")
-local Event      = require("com.event")
-local Stopwatch  = require("com.test.stopwatch")
 
 local format = string.format
 

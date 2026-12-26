@@ -1,4 +1,4 @@
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 -- @BEGIN FfiHeader("BindLibrary", "libffi", "tiny-libc.h")
 -- @OUTPUT

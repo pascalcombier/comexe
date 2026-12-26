@@ -1,6 +1,6 @@
-local Runtime = require("com.runtime")
-local webview = require("com.webview2")
-local win32   = require("com.win32")
+local Runtime = require("comexe.runtime")
+local webview = require("comexe.webview2")
+local win32   = require("comexe.win32")
 
 -- Try to load WebView2Loader.dll
 local InitSuccess, InitErrorString = webview.init()

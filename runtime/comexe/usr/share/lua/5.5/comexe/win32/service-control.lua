@@ -2,8 +2,8 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime = require("com.runtime")
-local Win32   = require("com.win32")
+local Runtime = require("comexe.runtime")
+local Win32   = require("comexe.win32")
 
 local format         = string.format
 local ExecuteCommand = Runtime.executecommand

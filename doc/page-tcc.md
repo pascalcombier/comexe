@@ -24,7 +24,7 @@
 
 # Introduction
 
-The example compiles C code at run time and calls it from Lua. TCC does not need to be installed: `com.tcc` loads TCC through `libtcc`, and the only requirement on the target machine is `libtcc.dll` on Windows, `libtcc.so` on Linux. No headers or build step are needed.
+The example compiles C code at run time and calls it from Lua. TCC does not need to be installed: `comexe.tcc` loads TCC through `libtcc`, and the only requirement on the target machine is `libtcc.dll` on Windows, `libtcc.so` on Linux. No headers or build step are needed.
 
 It shows how to integrate an existing C library into a Lua program. The [SHA-256 C implementation by Brad Conte](https://github.com/B-Con/crypto-algorithms) is used unchanged.
 
@@ -173,10 +173,10 @@ The SHA-256 sources are untouched. The functions above are implemented in `sha25
 
 ## Initialization
 
-The code uses `com.tcc` to compile the C code, and `luv` to read the file in chunks:
+The code uses `comexe.tcc` to compile the C code, and `luv` to read the file in chunks:
 
 ```lua
-local Tcc = require("com.tcc")
+local Tcc = require("comexe.tcc")
 local uv  = require("luv")
 ```
 

@@ -51,11 +51,11 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local RawCom  = require("com.raw.win32.com")
-local ffi     = require("com.ffi")
-local Runtime = require("com.runtime")
-local Buffer  = require("com.buffer")
-local Win32   = require("com.win32")
+local RawCom  = require("comexe.raw.win32.com")
+local ffi     = require("comexe.ffi")
+local Runtime = require("comexe.runtime")
+local Buffer  = require("comexe.buffer")
+local Win32   = require("comexe.win32")
 
 local format        = string.format
 local append        = table.insert

@@ -21,7 +21,7 @@
 
 # Overview
 
-This guide shows how to build a **Windows GUI** using the [WebView2 interface](./comexe-reference-webview2.md). The `com.webview2` module is Windows-only. To work properly, `WebView2Loader.dll` must be next to the executable or in `PATH`. The module can be used to develop GUI applications with modern web libraries like [React](https://react.dev) and [Vue](https://vuejs.org/).
+This guide shows how to build a **Windows GUI** using the [WebView2 interface](./comexe-reference-webview2.md). The `comexe.webview2` module is Windows-only. To work properly, `WebView2Loader.dll` must be next to the executable or in `PATH`. The module can be used to develop GUI applications with modern web libraries like [React](https://react.dev) and [Vue](https://vuejs.org/).
 
 For simplicity, this example uses a single self-contained `test-win32-webview2.html` containing all the necessary HTML/CSS/JavaScript code. The page can also be loaded from a local HTTP server by passing its URL instead of the HTML string.
 
@@ -33,11 +33,11 @@ The full listing is available in **[test-win32-webview2.lua](../tests/examples/t
 
 ## Initializing the library
 
-The `com.webview2` module loads `WebView2Loader.dll` at runtime:
+The `comexe.webview2` module loads `WebView2Loader.dll` at runtime:
 
 ```
-local webview = require("com.webview2")
-local win32   = require("com.win32")
+local webview = require("comexe.webview2")
+local win32   = require("comexe.win32")
 
 -- Try to load WebView2Loader.dll
 local InitSuccess, InitErrorString = webview.init()
@@ -129,8 +129,8 @@ setTimeout(function () { PostEvent('exit') }, 5000)
 - When compiled into a [standalone executable](#development-cycle), it returns the contents packaged in the executable
 
 ```
-local Runtime = require("com.runtime")
-local win32   = require("com.win32")
+local Runtime = require("comexe.runtime")
+local win32   = require("comexe.win32")
 
 -- Read the HTML code from file (dev) or from executable (production)
 local Html = Runtime.loadresource("test-win32-webview2.html")

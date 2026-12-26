@@ -2,10 +2,10 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local MiniZip  = require("com.raw.minizipng")
-local Runtime  = require("com.runtime")
-local Buffer   = require("com.buffer")
-local Pathname = require("com.pathname")
+local MiniZip  = require("comexe.raw.minizipng")
+local Runtime  = require("comexe.runtime")
+local Buffer   = require("comexe.buffer")
+local Pathname = require("comexe.pathname")
 
 local format      = string.format
 local stderr      = io.stderr

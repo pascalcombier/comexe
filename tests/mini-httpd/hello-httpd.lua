@@ -12,8 +12,8 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime   = require("com.runtime")
-local WebSocket = require("com.websocket")
+local Runtime   = require("comexe.runtime")
+local WebSocket = require("comexe.websocket")
 local Json      = require("dkjson")
 local http      = require("copas.http")
 local ltn12     = require("ltn12")
@@ -33,7 +33,7 @@ local OS = Runtime.getparam("OS")
 local OpenBrowser
 
 if (OS == "windows") then
-  local Win32 = require("com.win32")
+  local Win32 = require("comexe.win32")
   OpenBrowser = Win32.openbrowser
 else
   OpenBrowser = function (Uri)

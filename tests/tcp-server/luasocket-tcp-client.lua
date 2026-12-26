@@ -2,7 +2,7 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Runtime = require("com.runtime")
+local Runtime = require("comexe.runtime")
 assert(Runtime, "Runtime could not be loaded")
 
 local SafeSocket = require("safe-socket")

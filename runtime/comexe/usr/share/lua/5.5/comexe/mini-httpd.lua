@@ -21,19 +21,19 @@
 --
 -- WebSocket Support:
 --   Use com.websocket middleware module:
---     local WebSocket = require("com.websocket")
+--     local WebSocket = require("comexe.websocket")
 --     local Ws, Error = WebSocket.new(Request)
 
 --------------------------------------------------------------------------------
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime     = require("com.runtime")
-local MiniHttpLib = require("com.mini-httpd-lib")
+local Runtime     = require("comexe.runtime")
+local MiniHttpLib = require("comexe.mini-httpd-lib")
 local LuaSocket   = require("socket")
 local Copas       = require("copas")
-local Event       = require("com.event")
-local SslServer   = require("com.ssl-server")
+local Event       = require("comexe.event")
+local SslServer   = require("comexe.ssl-server")
 local sslmod      = require("mbedtls.ssl")
 
 local format        = string.format

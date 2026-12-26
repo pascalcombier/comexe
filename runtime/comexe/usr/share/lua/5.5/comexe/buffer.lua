@@ -2,7 +2,7 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local RawBuffer = require("com.raw.buffer")
+local RawBuffer = require("comexe.raw.buffer")
 
 local RawNewBuffer      = RawBuffer.newbuffer
 local RawGetCapacity    = RawBuffer.getcapacity

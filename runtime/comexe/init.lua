@@ -129,7 +129,7 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime = require("com.raw.runtime")
+local Runtime = require("comexe.raw.runtime")
 local uv      = require("luv")
 
 local format             = string.format
@@ -829,7 +829,7 @@ arg = INIT_BuildLuaArguments(ExeFilename, NewOptions, NewScript, NewArguments)
 -- RUN THREAD MAIN CODE                                                       --
 --------------------------------------------------------------------------------
 
-local Thread   = require("com.thread")
+local Thread   = require("comexe.thread")
 local ThreadId = Thread.getid()
 
 -- When loading a new/thread instance, lua-application.c set the module name in

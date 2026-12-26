@@ -1,4 +1,4 @@
-local Event = require("com.event")
+local Event = require("comexe.event")
 
 function EventDoSomething (...)
   print("EventDoSomething", ...)

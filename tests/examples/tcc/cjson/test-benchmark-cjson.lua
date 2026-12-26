@@ -10,9 +10,9 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Tcc       = require("com.tcc")
+local Tcc       = require("comexe.tcc")
+local Stopwatch = require("comexe.test.stopwatch")
 local DkJson    = require("dkjson")
-local Stopwatch = require("com.test.stopwatch")
 
 local format = string.format
 local min    = math.min

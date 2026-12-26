@@ -1,5 +1,5 @@
-local libffi = require("com.ffi")
-local win32  = require("com.win32")
+local libffi = require("comexe.ffi")
+local win32  = require("comexe.win32")
 
 -- @BEGIN FfiDeclarations("BindLibrary", "libffi")
 -- int CopyFileA(void *Source, void *Target, int FailIfExists);

@@ -2,8 +2,8 @@
 -- MODULE IMPORTS                                                             --
 --------------------------------------------------------------------------------
 
-local reporter = require("com.test.reporter")
-local com      = require("com.win32.easycom")
+local reporter = require("comexe.test.reporter")
+local com      = require("comexe.win32.easycom")
 
 local format = string.format
 local insert = table.insert

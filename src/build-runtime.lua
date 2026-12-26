@@ -8,7 +8,7 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime = require("com.runtime")
+local Runtime = require("comexe.runtime")
 
 local append   = table.insert
 local readfile = Runtime.readfile

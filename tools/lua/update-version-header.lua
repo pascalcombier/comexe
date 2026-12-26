@@ -6,7 +6,7 @@ print("This script requires lua55ce!!!")
 print("This script need to be run from ComEXE ROOT directory")
 print("This script will update ROOT/src/version.h")
 
-local Runtime = require("com.runtime")
+local Runtime = require("comexe.runtime")
 
 local fileexists = Runtime.fileexists
 local readfile   = Runtime.readfile

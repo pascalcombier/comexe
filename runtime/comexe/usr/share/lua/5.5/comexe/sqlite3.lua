@@ -15,7 +15,7 @@
 --   execute, and retrieve results. Column indices are 1-based.
 --
 -- Example:
---   local sqlite3  = require("com.sqlite3")
+--   local sqlite3  = require("comexe.sqlite3")
 --   local database = sqlite3.open("test.db")
 --   database:setbusytimeout(5000)
 --   database:exec("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)")
@@ -32,7 +32,7 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 local NULL         = libffi.NULL
 local pointer      = libffi.pointer

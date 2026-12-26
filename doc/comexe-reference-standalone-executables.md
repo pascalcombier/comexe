@@ -68,7 +68,7 @@ The executable embeds a ZIP with ComEXE's runtime files and the contents of the 
 > lua55ce -x --zip l hello.exe
 ... (runtime files)
 comexe/init.lua
-comexe/usr/share/lua/5.5/com/runtime.lua
+comexe/usr/share/lua/5.5/comexe/runtime.lua
 ... (packed files)
 hello.lua
 ```
@@ -111,7 +111,7 @@ Hello World!
 **project.lua**
 
 ```lua
-local Runtime = require("com.runtime")
+local Runtime = require("comexe.runtime")
 local Inspect = require("inspect")
 
 local Text = Runtime.loadresource("project.dat")

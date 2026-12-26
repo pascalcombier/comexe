@@ -27,7 +27,7 @@
 --------------------------------------------------------------------------------
 
 local LibTcc = require("libtcc")
-local Ffi    = require("com.ffi")
+local Ffi    = require("comexe.ffi")
 
 local format = string.format
 

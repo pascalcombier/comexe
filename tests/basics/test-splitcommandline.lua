@@ -2,8 +2,8 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Runtime  = require("com.runtime")
-local reporter = require("com.test.reporter")
+local Runtime  = require("comexe.runtime")
+local reporter = require("comexe.test.reporter")
 
 --------------------------------------------------------------------------------
 -- PRIVATE FUNCTIONS                                                          --

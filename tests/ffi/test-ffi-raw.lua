@@ -2,8 +2,8 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local libffi  = require("com.raw.libffi")
-local Runtime = require("com.runtime")
+local libffi  = require("comexe.raw.libffi")
+local Runtime = require("comexe.runtime")
 assert(libffi)
 
 assert(libffi.pointer)

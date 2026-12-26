@@ -2,8 +2,8 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Runtime    = require("com.runtime")
-local MiniHttpd  = require("com.mini-httpd")
+local Runtime    = require("comexe.runtime")
+local MiniHttpd  = require("comexe.mini-httpd")
 local HelloHttpd = require("hello-httpd")
 
 local format = string.format

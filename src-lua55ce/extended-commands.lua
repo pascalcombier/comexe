@@ -16,16 +16,16 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime      = require("com.runtime")
-local Minizip      = require("com.minizip")
+local Runtime      = require("comexe.runtime")
+local Minizip      = require("comexe.minizip")
 local Http         = require("socket.http")
-local MiniHttpLib  = require("com.mini-httpd-lib")
+local MiniHttpLib  = require("comexe.mini-httpd-lib")
 local Url          = require("socket.url")
 local Fennel       = require("fennel")
 local LuaBundle    = require("lua-bundle")
 local Preprocessor = require("preprocessor")
-local Mbedtls      = require("com.mbedtls")
-local Pathname     = require("com.pathname")
+local Mbedtls      = require("comexe.mbedtls")
+local Pathname     = require("comexe.pathname")
 
 local format           = string.format
 local concat           = table.concat
@@ -159,7 +159,7 @@ local function EXT_AddRuntimeSource (Merger, TargetEntryName)
     Merger:AddRule(Source, "^comexe/usr/lib/x86_64%-linux%-musl/.*",          "SKIP")
   else
     Merger:AddRule(Source, "^comexe/usr/lib/tcc%-x86%-64%-windows%-runtime/.*", "SKIP")
-    Merger:AddRule(Source, "^comexe/usr/share/lua/5%.5/com/win32.*",            "SKIP")
+    Merger:AddRule(Source, "^comexe/usr/share/lua/5%.5/comexe/win32.*",         "SKIP")
   end
   -- Both Windows and Linux
   Merger:AddRule(Source, ".*%.gitkeep$", "SKIP")

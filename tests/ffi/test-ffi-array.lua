@@ -2,7 +2,7 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local ffi = require("com.ffi")
+local ffi = require("comexe.ffi")
 
 assert(ffi)
 assert(ffi.int32_t)

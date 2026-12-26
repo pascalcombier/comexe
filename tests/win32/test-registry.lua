@@ -2,8 +2,8 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local reporter = require("com.test.reporter")
-local Win32    = require("com.win32")
+local reporter = require("comexe.test.reporter")
+local Win32    = require("comexe.win32")
 
 local format = string.format
 local date   = os.date

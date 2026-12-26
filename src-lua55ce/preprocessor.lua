@@ -38,8 +38,8 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime         = require("com.runtime")
-local Pathname        = require("com.pathname")
+local Runtime         = require("comexe.runtime")
+local Pathname        = require("comexe.pathname")
 local FfiCompiler     = require("ffi-compiler")
 local TextBlockEditor = require("text-block-editor")
 

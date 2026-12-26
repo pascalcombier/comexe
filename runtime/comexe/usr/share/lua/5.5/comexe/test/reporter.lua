@@ -4,7 +4,7 @@
 
 -- Test reporter: count and print the result of each test step
 --
--- local Reporter = require("com.test.reporter").new()
+-- local Reporter = require("comexe.test.reporter").new()
 -- Reporter:block("NOMINAL")
 -- Reporter:expect("case-01", Condition)
 -- Reporter:summary("os.exit")

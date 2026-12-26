@@ -14,7 +14,7 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Runtime   = require("com.runtime")
+local Runtime   = require("comexe.runtime")
 local LuaSocket = require("socket")
 local luv       = require("luv")
 

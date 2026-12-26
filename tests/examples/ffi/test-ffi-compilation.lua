@@ -1,4 +1,4 @@
-local Runtime = require("com.runtime")
+local Runtime = require("comexe.runtime")
 
 local format          = string.format
 local getparam        = Runtime.getparam

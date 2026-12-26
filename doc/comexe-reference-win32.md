@@ -13,7 +13,7 @@
 
 # Overview
 
-The `com.win32` module provides a minimal interface to the Win32 API. Functions not covered are available in the [Foreign Function Interface](./comexe-reference-ffi.md).
+The `comexe.win32` module provides a minimal interface to the Win32 API. Functions not covered are available in the [Foreign Function Interface](./comexe-reference-ffi.md).
 
 | Function          | Description                                              | Section                                   |
 |-------------------|----------------------------------------------------------|-------------------------------------------|
@@ -54,7 +54,7 @@ Read a C string from a [libffi](./comexe-reference-ffi.md) pointer (light userda
 utf8to16 and utf16to8
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local StringUtf16, ErrorString = win32.utf8to16("Hello")
 if (not StringUtf16) then
@@ -72,8 +72,8 @@ print(StringUtf8)
 pointertostring
 
 ```lua
-local libffi = require("com.ffi")
-local win32  = require("com.win32")
+local libffi = require("comexe.ffi")
+local win32  = require("comexe.win32")
 
 -- @BEGIN FfiDeclarations("BindLibrary", "libffi")
 -- void *GetCommandLineW(void);
@@ -151,7 +151,7 @@ Calculate an integer `Options` value from the given strings:
 Create a key with a custom `Sam` and `Options`
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local Sam     = win32.regsam("KEY_ALL_ACCESS")
 local Options = win32.regoptions("REG_OPTION_VOLATILE", "REG_OPTION_CREATE_LINK")
@@ -207,7 +207,7 @@ Write pending changes to disk.
 Read a value
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local Key, ErrorString = win32.regopenkey("HKEY_CURRENT_USER\\Volatile Environment")
 if Key then
@@ -220,7 +220,7 @@ end
 Create a key and write values
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local KeyPath          = "HKEY_CURRENT_USER\\Software\\MyApplication"
 local Sam              = win32.regsam("KEY_ALL_ACCESS")
@@ -235,7 +235,7 @@ end
 Iterate over the values
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local Key, ErrorString = win32.regopenkey("HKEY_CURRENT_USER\\Software\\MyApplication")
 if Key then
@@ -249,7 +249,7 @@ end
 Iterate over the subkeys
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local Key, ErrorString = win32.regopenkey("HKEY_CURRENT_USER\\Software\\MyApplication")
 if Key then
@@ -263,7 +263,7 @@ end
 Delete a key
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local Success, ErrorString = win32.regdeletekey("HKEY_CURRENT_USER\\Software\\MyApplication")
 print(Success, ErrorString)
@@ -289,7 +289,7 @@ Display a [message box](https://learn.microsoft.com/en-us/windows/win32/api/winu
 Display a message box
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local Button = win32.messagebox(nil, "Save the changes?", "My Application", "YESNO", "QUESTION")
 if (Button == "yes") then
@@ -336,7 +336,7 @@ Launch an application, a document or a URI.
 Open the user profile directory
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local UserProfile, ErrorString = win32.expandstrings("%USERPROFILE%")
 local Success, ExitCode, ErrorString = win32.shellexecute("open", UserProfile)
@@ -346,7 +346,7 @@ print(Success, ExitCode, ErrorString)
 Open Explorer with administrator privileges
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local Success, ExitCode, ErrorString = win32.shellexecute("runas", "explorer.exe")
 print(Success, ExitCode, ErrorString)
@@ -355,7 +355,7 @@ print(Success, ExitCode, ErrorString)
 Open a URI in the default browser
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local Success, ErrorString = win32.openbrowser("https://github.com")
 print(Success, ErrorString)
@@ -384,8 +384,8 @@ Error handling
 **[test-win32-formatmessage.lua](../tests/examples/ffi/test-win32-formatmessage.lua)**
 
 ```lua
-local libffi = require("com.ffi")
-local win32  = require("com.win32")
+local libffi = require("comexe.ffi")
+local win32  = require("comexe.win32")
 
 -- @BEGIN FfiDeclarations("BindLibrary", "libffi")
 -- int CopyFileA(void *Source, void *Target, int FailIfExists);
@@ -413,7 +413,7 @@ end
 Environment variables
 
 ```lua
-local win32 = require("com.win32")
+local win32 = require("comexe.win32")
 
 local ExpandedString, ErrorString = win32.expandstrings("%USERPROFILE%")
 print(ExpandedString)

@@ -38,7 +38,7 @@ This module provides a Lua interface to [SQLite3](https://www.sqlite.org/), impl
 ## Loading the module
 
 ```lua
-local sqlite3 = require("com.sqlite3")
+local sqlite3 = require("comexe.sqlite3")
 ```
 
 The shared library is loaded at the first call to `sqlite3.open`: `sqlite3.dll` on Windows, `libsqlite3.so.0` on Linux. When the library is missing, `open` returns `nil, "sqlite3 shared library not found"`.

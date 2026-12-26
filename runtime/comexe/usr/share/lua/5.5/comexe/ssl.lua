@@ -19,7 +19,7 @@
 
 local mbedtls     = require("mbedtls")
 local Ssl         = require("mbedtls.ssl")
-local chunkbuffer = require("com.chunk-buffer")
+local chunkbuffer = require("comexe.chunk-buffer")
 
 local format         = string.format
 local newconfig      = Ssl.newconfig
@@ -327,7 +327,7 @@ end
 -- runtime/comexe/usr/share/lua/5.5/ssl/https.lua
 --
 -- We also implemented a ssl.lua which essentially load com/ssl.lua:
--- runtime/comexe/usr/share/lua/5.5/com/ssl.lua (this file)
+-- runtime/comexe/usr/share/lua/5.5/comexe/ssl.lua (this file)
 --
 -- This provide a wrapper which is compatible with https.lua
 --

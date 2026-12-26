@@ -31,7 +31,7 @@
 -- > lua55ce -x --compile sqlite3.h
 --
 -- Then:
--- local ffi     = require("com.ffi")
+-- local ffi     = require("comexe.ffi")
 -- local Sqlite3 = ffi.loadlib("windows", "sqlite3.dll", "linux", "libsqlite3.so")
 -- 
 -- if Sqlite3 then
@@ -48,7 +48,7 @@
 --------------------------------------------------------------------------------
 
 local CParser = require("cparser")
-local Runtime = require("com.runtime")
+local Runtime = require("comexe.runtime")
 
 local format     = string.format
 local append     = table.insert

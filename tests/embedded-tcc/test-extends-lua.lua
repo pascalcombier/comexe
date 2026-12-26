@@ -3,8 +3,8 @@
 --------------------------------------------------------------------------------
 
 local LibTcc  = require("libtcc")
-local LibFfi  = require("com.raw.libffi")
-local Runtime = require("com.runtime")
+local LibFfi  = require("comexe.raw.libffi")
+local Runtime = require("comexe.runtime")
 
 local format = string.format
 

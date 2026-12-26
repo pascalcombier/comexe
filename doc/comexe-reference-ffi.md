@@ -85,7 +85,7 @@ The generated `BindLibrary(Library)` function registers functions, constants, an
 ## Loading a shared library
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 local libc = libffi.loadlib("msvcrt.dll")
 ```
@@ -103,7 +103,7 @@ Returns the first matching pair. On Windows it tries `"msvcrt.dll"`, on Linux `"
 **[test-tiny-libc.lua](../tests/examples/ffi/test-tiny-libc.lua)**
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 -- @BEGIN FfiHeader("BindLibrary", "libffi", "tiny-libc.h")
 -- @OUTPUT
@@ -156,7 +156,7 @@ This example sorts an **array of structures** by calling `qsort` with a **Lua ca
 **[test-doc-struct-qsort.lua](../tests/examples/ffi/test-doc-struct-qsort.lua)**
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 local format = string.format
 
@@ -251,7 +251,7 @@ After
 ## Basic workflow
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 -- @BEGIN FfiHeader("BindInterface", "libffi", "interface.h")
 -- @END
@@ -322,7 +322,7 @@ Library objects are returned by `ffi.loadlib`.
 Example:
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 local libc   = libffi.loadlib("msvcrt.dll")
 
 local void    = libffi.void
@@ -349,7 +349,7 @@ For `variadicbind`, C types are inferred:
 `lib:addlibrary` loads additional shared libraries. This allows a single binding file to link multiple DLLs. Symbols are looked up across all loaded libraries:
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 -- @BEGIN FfiHeader("BindWin32", "libffi", "win32.h")
 -- @END
@@ -419,7 +419,7 @@ ComEXE uses [mimalloc](https://github.com/microsoft/mimalloc) as its system allo
 ## Allocate memory using mimalloc
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 local Buffer = libffi.malloc(1024)
 
@@ -433,7 +433,7 @@ libffi.free(Buffer)
 `malloc` can also be called directly from the standard C library, bypassing `mimalloc`. Unlike `ffi.malloc`, the returned pointer may be `NULL`.
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 -- @BEGIN FfiDeclarations("BindLibrary", "libffi")
 -- void *malloc (size_t size);
@@ -486,7 +486,7 @@ end
 The `NULL` pointer in FFI is a **light userdata**, not Lua's `nil`. Always use `ffi.NULL` for comparison, never `nil`:
 
 ```lua
-local libffi = require("com.ffi")
+local libffi = require("comexe.ffi")
 
 -- @BEGIN FfiDeclarations("BindLibrary", "libffi")
 -- void *malloc (size_t size);

@@ -1,5 +1,5 @@
-local Thread = require("com.thread")
-local Event  = require("com.event")
+local Thread = require("comexe.thread")
+local Event  = require("comexe.event")
 
 function WorkerExitEvent (ThreadId)
   print("JOINING...")

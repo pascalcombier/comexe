@@ -2,7 +2,7 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local ffi = require("com.ffi")
+local ffi = require("comexe.ffi")
 
 local NULL           = ffi.NULL
 local int32_t        = ffi.int32_t

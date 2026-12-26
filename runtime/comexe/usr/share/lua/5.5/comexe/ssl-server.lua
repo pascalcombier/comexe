@@ -15,7 +15,7 @@
 local Copas       = require("copas")
 local mbedtls     = require("mbedtls")
 local Ssl         = require("mbedtls.ssl")
-local chunkbuffer = require("com.chunk-buffer")
+local chunkbuffer = require("comexe.chunk-buffer")
 
 local format         = string.format
 local sub            = string.sub

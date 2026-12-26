@@ -2,8 +2,8 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local MiniReporter = require("com.test.reporter")
-local MiniHttpLib  = require("com.mini-httpd-lib")
+local MiniReporter = require("comexe.test.reporter")
+local MiniHttpLib  = require("comexe.mini-httpd-lib")
 
 local format = string.format
 

@@ -2,8 +2,8 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local RawService = require("com.raw.win32.service")
-local Win32      = require("com.win32")
+local RawService = require("comexe.raw.win32.service")
+local Win32      = require("comexe.win32")
 
 local format        = string.format
 local start         = RawService.start

@@ -2,8 +2,8 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local runtime = require("com.runtime")
-local ffi     = require("com.ffi")
+local runtime = require("comexe.runtime")
+local ffi     = require("comexe.ffi")
 
 local format   = string.format
 local getparam = runtime.getparam

@@ -17,7 +17,7 @@
 --------------------------------------------------------------------------------
 
 local uv = require("luv")
-local Mz = require("com.raw.minizipng")
+local Mz = require("comexe.raw.minizipng")
 
 local format = string.format
 local sort   = table.sort

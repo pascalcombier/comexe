@@ -2,8 +2,8 @@
 -- IMPORTS                                                                    --
 --------------------------------------------------------------------------------
 
-local Event   = require("com.event")
-local Runtime = require("com.runtime")
+local Event   = require("comexe.event")
+local Runtime = require("comexe.runtime")
 
 local tointeger = math.tointeger
 local sleepms   = Runtime.sleepms

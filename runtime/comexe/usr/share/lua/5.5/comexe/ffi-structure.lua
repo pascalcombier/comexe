@@ -28,7 +28,7 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local libffi = require("com.raw.libffi")
+local libffi = require("comexe.raw.libffi")
 
 local format = string.format
 local append = table.insert

@@ -22,7 +22,7 @@
 
 # Introduction
 
-This example shows how to use `com.sqlite3`. It requires `sqlite3.dll` on Windows and `libsqlite3.so.0` on Linux.
+This example shows how to use `comexe.sqlite3`. It requires `sqlite3.dll` on Windows and `libsqlite3.so.0` on Linux.
 
 Read further:
 
@@ -34,7 +34,7 @@ Read further:
 ## Opening the database
 
 ```lua
-local sqlite3 = require("com.sqlite3")
+local sqlite3 = require("comexe.sqlite3")
 
 local Database, ErrorString = sqlite3.open(":memory:")
 if (not Database) then

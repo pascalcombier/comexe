@@ -8,9 +8,9 @@
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
 
-local Runtime  = require("com.runtime")
+local Runtime  = require("comexe.runtime")
+local Pathname = require("comexe.pathname")
 local Model    = require("make-model")
-local Pathname = require("com.pathname")
 
 local format = string.format
 local gsub   = string.gsub

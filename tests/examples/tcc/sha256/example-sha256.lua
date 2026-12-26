@@ -1,4 +1,4 @@
-local Tcc = require("com.tcc")
+local Tcc = require("comexe.tcc")
 local uv  = require("luv")
 
 local InputFile = arg[1]
