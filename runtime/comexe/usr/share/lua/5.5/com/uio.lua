@@ -20,8 +20,6 @@ local uv       = require("luv")
 
 local format = string.format
 local sub    = string.sub
-local append = table.insert
-local remove = table.remove
 local min    = math.min
 local max    = math.max
 
@@ -51,8 +49,9 @@ local EBADF  =  9
 local EACCES = 13
 local ESPIPE = 29
 
--- Global table to store file information for TCC virtual I/O
-local UioFiles = {}
+-- Store file descriptors for TCC virtual I/O
+local IdProvider = Runtime.newidprovider()
+local UioFiles   = {}
 
 -- File open flags constants
 local O_RDONLY = 0
@@ -62,29 +61,6 @@ local O_APPEND = 8
 local O_CREAT  = 64
 local O_TRUNC  = 512   -- Needed by tcc_write_elf_file
 local O_BINARY = 32768 -- Needed by tcc_write_elf_file
-
---------------------------------------------------------------------------------
--- ID PROVIDER                                                                --
---------------------------------------------------------------------------------
-
-local NextId  = 1
-local FreeIds = {}
-
-local function GetNewId ()
-  local NewId
-  if (#FreeIds > 0) then
-    -- Reuse the last id
-    NewId = remove(FreeIds)
-  else
-    NewId  = NextId
-    NextId = (NextId + 1)
-  end
-  return NewId
-end
-
-local function ReleaseId (Id)
-  append(FreeIds, Id)
-end
 
 --------------------------------------------------------------------------------
 -- UNIFIED I/O LAYER                                                          --
@@ -134,7 +110,7 @@ local function UIO_Open (Filename, Flags, Mode)
     -- Register the virtual file
     if FileContent then
       -- File found in ZIP, create file descriptor
-      local NewFd = GetNewId()
+      local NewFd = IdProvider:new()
       UioFiles[NewFd] = {
         FileType = "ZIP", -- Read-only
         Filename = FileName,
@@ -152,7 +128,7 @@ local function UIO_Open (Filename, Flags, Mode)
     local fd = fs_open(Filename, Flags, FileMode)
     if fd then
       -- Native file descriptor
-      local NewFd = GetNewId()
+      local NewFd = IdProvider:new()
       UioFiles[NewFd] = {
         FileType  = "FILESYSTEM",
         Filename  = Filename,
@@ -301,7 +277,7 @@ local function UIO_Close (fd)
     end
     -- Clean up
     UioFiles[fd] = nil
-    ReleaseId(fd)
+    IdProvider:release(fd)
   else
     Result = -EBADF -- Bad file descriptor
   end
@@ -335,7 +311,7 @@ local function UIO_Dup (fd)
     end
     if Success then
       -- Duplicate the file entry
-      local NewFd = GetNewId()
+      local NewFd = IdProvider:new()
       UioFiles[NewFd] = NewFile
       Result = NewFd
     else
