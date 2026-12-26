@@ -37,16 +37,10 @@ bin/dist/lua55ce.zip
 
 ## Update the makefiles
 
-### Check the index
+### Update the project index
 
 ```sh
-lua55ce tools/lua/make-generate.lua build.lua --check-index
-```
-
-### Update the index
-
-```sh
-lua55ce tools/lua/make-generate.lua build.lua --build-index
+lua55ce tools/lua/update-project-index.lua
 ```
 
 ### Generate the makefiles on the current host
