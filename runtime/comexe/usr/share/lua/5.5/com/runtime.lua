@@ -524,7 +524,7 @@ local function RUNTIME_ExecuteCommand (CommandLine, StdinString, OutputType, Use
 end
 
 --------------------------------------------------------------------------------
--- ID PROVIDER                                                                --
+-- MISCELLANEOUS                                                              --
 --------------------------------------------------------------------------------
 
 local function RUNTIME_NewIdProvider ()
@@ -555,6 +555,26 @@ local function RUNTIME_NewIdProvider ()
   return NewProvider
 end
 
+-- Default: Lua data, empty environment
+local function RUNTIME_LoadLua (Code, ChunkName, OptionalEnvironment)
+  -- Handle defaults
+  local Environment = (OptionalEnvironment or {})
+  local Name        = (ChunkName or "=(loadlua)")
+  -- Load source string as Lua chunk
+  local Chunk, LoadErrorString = load(Code, Name, "t", Environment)
+  if (not Chunk) then
+    error(LoadErrorString)
+  end
+  -- Execute chunk
+  local Success, ChunkResult = pcall(Chunk)
+  if (not Success) then
+    local ErrorValue = ChunkResult
+    error(format("error in %s: %s", Name, ErrorValue))
+  end
+  -- Return value
+  return ChunkResult
+end
+
 --------------------------------------------------------------------------------
 -- MODULE                                                                     --
 --------------------------------------------------------------------------------
@@ -581,6 +601,7 @@ local PUBLIC_API = {
   splitcommandline = RUNTIME_SplitCommandLine,
   executecommand   = RUNTIME_ExecuteCommand,
   newidprovider    = RUNTIME_NewIdProvider,
+  loadlua          = RUNTIME_LoadLua,
   sleepms          = uv.sleep,
 }
 
