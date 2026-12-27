@@ -100,6 +100,10 @@ Windows GUI from Lua:
 
 ![A WebView2 window built with ComEXE](./doc/test-webview2-animation.gif)
 
+TUI from Lua:
+
+![A TUI built with ComEXE](./doc/test-example-tui.png)
+
 # ℹ️ Status
 
 - Tracks PUC Lua 5.5, not LuaJIT
