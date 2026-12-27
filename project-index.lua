@@ -477,6 +477,7 @@ local PROJECT_INDEX = {
     "tests/examples/test-win32-webview2.lua",
     "tests/examples/thread/my-thread.lua",
     "tests/examples/thread/test-doc-main-thread.lua",
+    "tests/examples/tui/example-tui.lua",
     "tests/ffi/test-ffi-array.lua",
     "tests/ffi/test-ffi-raw.lua",
     "tests/ffi/test-ffi-sizeof.lua",
