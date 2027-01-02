@@ -89,7 +89,7 @@ local SelectedItem = 1
 --------------------------------------------------------------------------------
 
 local function SetTtyMode (ModeString)
-  -- tty:set_mode returns 0 or fail, so call with pcall
+  -- tty:set_mode returns 0 or raise an error
   return InputTty:set_mode(ModeString)
 end
 
@@ -163,11 +163,19 @@ end
 local function Render ()
   -- Retrieve window size
   local NewWidth, NewHeight = OutputTty:get_winsize()
+  if (not NewWidth) then
+    StopEventLoop()
+    return
+  end
   -- Evaluate state
   local Resized = ((NewWidth ~= Width) or (NewHeight ~= Height))
   -- Update values
   Width  = NewWidth
   Height = NewHeight
+  -- Format strings
+  local TitleContent   = format(" ComEXE TUI example (%dx%d) ", Width, Height)
+  local CountDownValue = ((ELAPSED_MS - ElapsedMs) // 1000)
+  local CountdownText  = format(" Program will exit in %ds...", CountDownValue)
   -- Fill the all screen + border at startup and resize
   io.write(BACKGROUND)
   if Resized then
@@ -176,10 +184,6 @@ local function Render ()
       DrawRow(Row, "", BACKGROUND)
     end
   end
-  -- Format strings
-  local TitleContent   = format(" ComEXE TUI example (%dx%d) ", Width, Height)
-  local CountDownValue = ((ELAPSED_MS - ElapsedMs) // 1000)
-  local CountdownText  = format(" Program will exit in %ds...", CountDownValue)
   -- Draw on the screen
   DrawRow(1, TitleContent, BACKGROUND)
   RenderMenu()
@@ -234,11 +238,14 @@ local function RunEventLoop ()
   -- Render immediately
   io.write(ALT_ON)
   Render()
-  -- Start future rendering after and every TIMER_MS
-  Timer:start(TIMER_MS, TIMER_MS, TimerCallback)
-  -- Call blocking event loop
-  uv.read_start(InputTty, InputTtyReadCallback)
-  uv.run()
+  -- Render might fail and stop the loop
+  if (not Stopped) then
+    -- Schedule future rendering after and every TIMER_MS
+    Timer:start(TIMER_MS, TIMER_MS, TimerCallback)
+    -- Call blocking event loop
+    uv.read_start(InputTty, InputTtyReadCallback)
+    uv.run()
+  end
 end
 
 --------------------------------------------------------------------------------
@@ -275,14 +282,9 @@ end
 
 Timer = uv.new_timer()
 
-local SetModeSuccess, SetModeErrorString = SetTtyMode("raw_vt")
-if (not SetModeSuccess) then
-  error(SetModeErrorString)
+local SetModeResult = SetTtyMode("raw_vt")
+if (not SetModeResult) then
+  error("cannot set terminal mode")
 end
 
-local RunSuccess, RunErrorString = pcall(RunEventLoop)
-StopEventLoop()
-
-if (not RunSuccess) then
-  error(RunErrorString)
-end
+RunEventLoop()
